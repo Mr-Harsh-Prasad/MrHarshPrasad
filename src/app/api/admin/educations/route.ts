@@ -3,6 +3,31 @@ import { db } from '@/db';
 import { educations } from '@/db/schema';
 import { eq, desc, asc, count } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { revalidateTag } from 'next/cache';
+
+const educationSchema = z.object({
+  institution: z.string().min(1).max(200),
+  degree: z.string().min(1).max(200),
+  fieldOfStudy: z.string().max(200).optional(),
+  location: z.string().max(200).optional(),
+  description: z.string().optional(),
+  achievements: z.array(z.string()).default([]),
+  startDate: z.string().datetime(),
+  endDate: z.string().datetime().optional().nullable(),
+  isCurrent: z.boolean().default(false),
+  sortOrder: z.number().int().default(0),
+  isVisible: z.boolean().default(true),
+  institutionLogoUrl: z.string().url().optional().or(z.literal('')),
+  institutionUrl: z.string().url().optional().or(z.literal('')),
+  grade: z.string().max(50).optional(),
+});
+
+const CACHE_TAGS = ['educations', 'portfolio-data'] as const;
+
+function invalidateCache() {
+  CACHE_TAGS.forEach(tag => revalidateTag(tag, 'default'));
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,10 +40,8 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '10');
     const includeHidden = searchParams.get('includeHidden') === 'true';
-    const search = searchParams.get('search') || '';
 
     const offset = (page - 1) * limit;
-
     const where = includeHidden ? undefined : eq(educations.isVisible, true);
 
     const [data, totalResult] = await Promise.all([
@@ -56,32 +79,25 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { institution, degree, fieldOfStudy, location, description, achievements, startDate, endDate, isCurrent, sortOrder, isVisible, institutionLogoUrl, institutionUrl, grade } = body;
-
-    if (!institution || !degree || !startDate) {
-      return NextResponse.json({ success: false, error: 'Missing required fields' }, { status: 400 });
-    }
+    const validated = educationSchema.parse(body);
 
     const [result] = await db.insert(educations).values({
-      institution,
-      degree,
-      fieldOfStudy: fieldOfStudy || null,
-      location: location || null,
-      description: description || null,
-      achievements: achievements || [],
-      startDate: new Date(startDate),
-      endDate: endDate ? new Date(endDate) : null,
-      isCurrent: isCurrent || false,
-      sortOrder: sortOrder || 0,
-      isVisible: isVisible !== false,
-      institutionLogoUrl: institutionLogoUrl || null,
-      institutionUrl: institutionUrl || null,
-      grade: grade || null,
+      ...validated,
+      startDate: new Date(validated.startDate),
+      endDate: validated.endDate ? new Date(validated.endDate) : null,
     }).returning();
+
+    invalidateCache();
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error('Error creating education:', error);
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { success: false, error: error.issues.map(e => e.message).join(', ') },
+        { status: 400 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: 'Failed to create education' },
       { status: 500 }

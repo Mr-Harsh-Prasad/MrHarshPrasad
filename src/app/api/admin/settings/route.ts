@@ -3,6 +3,54 @@ import { db } from '@/db';
 import { siteSettings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { revalidateTag } from 'next/cache';
+
+// Validation schema matching the Server Action
+const settingsSchema = z.object({
+  themePrimaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  themeSecondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  themeAccentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  fontFamilyBase: z.string().max(100).optional(),
+  fontFamilyDisplay: z.string().max(100).optional(),
+  fontFamilyMono: z.string().max(100).optional(),
+  fontSizeBase: z.string().max(10).optional(),
+  fontSizeScale: z.string().max(20).optional(),
+  animationPreference: z.string().max(50).optional(),
+  animationDuration: z.string().max(20).optional(),
+  animationEasing: z.string().max(50).optional(),
+  reducedMotion: z.boolean().optional(),
+  heroTitle: z.string().max(200).optional(),
+  heroSubtitle: z.string().max(500).optional(),
+  heroDescription: z.string().max(1000).optional(),
+  heroImageUrl: z.string().url().optional().or(z.literal('')),
+  heroCtaText: z.string().max(50).optional(),
+  heroCtaLink: z.string().max(100).optional(),
+  heroSecondaryCtaText: z.string().max(50).optional(),
+  heroSecondaryCtaLink: z.string().max(100).optional(),
+  siteTitle: z.string().max(100).optional(),
+  siteDescription: z.string().max(500).optional(),
+  siteUrl: z.string().url().optional(),
+  githubUrl: z.string().url().optional().or(z.literal('')),
+  linkedinUrl: z.string().url().optional().or(z.literal('')),
+  twitterUrl: z.string().url().optional().or(z.literal('')),
+  email: z.string().email().optional().or(z.literal('')),
+  footerText: z.string().max(200).optional(),
+  footerShowGithub: z.boolean().optional(),
+  footerShowLinkedin: z.boolean().optional(),
+  isPublished: z.boolean().optional(),
+  maintenanceMode: z.boolean().optional(),
+});
+
+const CACHE_TAGS = {
+  siteSettings: 'site-settings',
+  all: 'portfolio-data',
+} as const;
+
+function invalidateCache() {
+  revalidateTag(CACHE_TAGS.all, 'default');
+  revalidateTag(CACHE_TAGS.siteSettings, 'default');
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,21 +78,21 @@ export async function GET(request: NextRequest) {
           animationDuration: '0.6s',
           animationEasing: 'cubic-bezier(0.16, 1, 0.3, 1)',
           reducedMotion: false,
-          heroTitle: 'Harsh Prasad',
-          heroSubtitle: 'Computer Science Engineering Student | Frontend Developer | Cybersecurity Enthusiast',
-          heroDescription: 'Building accessible, performant web experiences with modern technologies.',
+          heroTitle: 'Your Name',
+          heroSubtitle: 'Your Title | Your Specialty',
+          heroDescription: 'Building amazing things with modern technologies.',
           heroImageUrl: '',
           heroCtaText: 'View Work',
           heroCtaLink: '#projects',
           heroSecondaryCtaText: 'Contact Me',
           heroSecondaryCtaLink: '#contact',
-          siteTitle: 'Mr Harsh Prasad | Portfolio',
-          siteDescription: 'Personal portfolio of Harsh Prasad - Computer Science student and Frontend Developer',
-          siteUrl: 'https://mrharshprasad-portfolio.vercel.app',
-          githubUrl: 'https://github.com/harshprasad',
-          linkedinUrl: 'https://linkedin.com/in/harshprasad',
+          siteTitle: 'Portfolio',
+          siteDescription: 'Personal portfolio',
+          siteUrl: 'https://your-domain.com',
+          githubUrl: 'https://github.com/yourusername',
+          linkedinUrl: 'https://linkedin.com/in/yourusername',
           twitterUrl: '',
-          email: 'harsh@example.com',
+          email: 'you@example.com',
           footerText: 'Built with Next.js, React, and Tailwind CSS',
           footerShowGithub: true,
           footerShowLinkedin: true,
@@ -72,7 +120,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    console.log('Updating settings with body:', JSON.stringify(body, null, 2));
+    const validated = settingsSchema.parse(body);
     
     const existing = await db.query.siteSettings.findFirst();
 
@@ -80,18 +128,26 @@ export async function PUT(request: NextRequest) {
     if (existing) {
       [result] = await db
         .update(siteSettings)
-        .set({ ...body, updatedAt: new Date() })
+        .set({ ...validated, updatedAt: new Date() })
         .where(eq(siteSettings.id, existing.id))
         .returning();
     } else {
-      [result] = await db.insert(siteSettings).values(body).returning();
+      [result] = await db.insert(siteSettings).values(validated).returning();
     }
 
-    console.log('Settings updated successfully:', result);
+    // Invalidate cache tags for instant updates
+    revalidateTag(CACHE_TAGS.all, 'default');
+    revalidateTag(CACHE_TAGS.siteSettings, 'default');
+
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error('Error updating settings:', error);
-    // Return the actual error message for debugging
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { success: false, error: error.issues.map(e => e.message).join(', ') },
+        { status: 400 }
+      );
+    }
     const errorMessage = error instanceof Error ? error.message : 'Failed to update settings';
     return NextResponse.json(
       { success: false, error: errorMessage },

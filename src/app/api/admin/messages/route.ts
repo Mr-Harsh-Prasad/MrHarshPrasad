@@ -3,6 +3,13 @@ import { db } from '@/db';
 import { contactMessages } from '@/db/schema';
 import { eq, desc, count } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
+
+const CACHE_TAGS = ['messages', 'portfolio-data'] as const;
+
+function invalidateCache() {
+  CACHE_TAGS.forEach(tag => revalidateTag(tag, 'default'));
+}
 
 export async function GET(request: NextRequest) {
   try {

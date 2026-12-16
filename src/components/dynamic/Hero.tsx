@@ -1,47 +1,87 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { ArrowRight, Mail, GitBranch, Link as LucideLink, MessageSquare } from 'lucide-react';
+import { useTheme } from '@/components/ThemeProvider';
 
-// Framer Motion easing type
-type Easing = [number, number, number, number];
-
-interface HeroProps {
-  title: string;
-  subtitle: string;
-  description: string;
-  imageUrl?: string;
-  ctaText: string;
-  ctaLink: string;
-  secondaryCtaText: string;
-  secondaryCtaLink: string;
-  githubUrl?: string;
-  linkedinUrl?: string;
-  twitterUrl?: string;
-  email?: string;
+interface HeroSettings {
+  heroTitle: string;
+  heroSubtitle: string;
+  heroDescription: string;
+  heroImageUrl: string;
+  heroCtaText: string;
+  heroCtaLink: string;
+  heroSecondaryCtaText: string;
+  heroSecondaryCtaLink: string;
+  githubUrl: string;
+  linkedinUrl: string;
+  twitterUrl: string;
+  email: string;
 }
 
-export default function Hero({
-  title,
-  subtitle,
-  description,
-  imageUrl,
-  ctaText,
-  ctaLink,
-  secondaryCtaText,
-  secondaryCtaLink,
-  githubUrl,
-  linkedinUrl,
-  twitterUrl,
-  email,
-}: HeroProps) {
+const defaultSettings: HeroSettings = {
+  heroTitle: 'Your Name',
+  heroSubtitle: 'Your Title | Your Specialty',
+  heroDescription: 'Building amazing things with modern technologies.',
+  heroImageUrl: '',
+  heroCtaText: 'View Work',
+  heroCtaLink: '#projects',
+  heroSecondaryCtaText: 'Contact Me',
+  heroSecondaryCtaLink: '#contact',
+  githubUrl: 'https://github.com/yourusername',
+  linkedinUrl: 'https://linkedin.com/in/yourusername',
+  twitterUrl: '',
+  email: 'you@example.com',
+};
+
+export default function Hero() {
+  const { settings: themeSettings, isLoading } = useTheme();
+  const [heroSettings, setHeroSettings] = useState<HeroSettings>(defaultSettings);
+
+  useEffect(() => {
+    async function fetchSettings() {
+      try {
+        const res = await fetch('/api/settings', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.success && data.data) {
+          setHeroSettings(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch hero settings:', error);
+      }
+    }
+    fetchSettings();
+  }, []);
+
+  const nameParts = heroSettings.heroTitle.split(' ');
+
+  // Framer Motion easing type
+  type Easing = [number, number, number, number];
+
   const animationVariants = {
     hidden: { opacity: 0, y: 30 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] as Easing } },
   };
 
-  const nameParts = title.split(' ');
+  if (isLoading) {
+    return (
+      <section id="hero" className="section relative min-h-screen flex items-center overflow-hidden">
+        <div className="mesh-gradient" />
+        <div className="grid-pattern" />
+        <div className="floating-orbs" />
+        <div className="hero-grid container relative z-10">
+          <div className="hero-left animate-pulse">
+            <div className="h-4 w-48 bg-white/10 rounded mb-4" />
+            <div className="h-8 w-96 bg-white/10 rounded mb-2" />
+            <div className="h-6 w-80 bg-white/10 rounded mb-2" />
+            <div className="h-4 w-64 bg-white/10 rounded mt-8" />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="hero" className="section relative min-h-screen flex items-center overflow-hidden">
@@ -51,7 +91,7 @@ export default function Hero({
       <div className="floating-orbs" />
 
       {/* Hero Image */}
-      {imageUrl && (
+      {heroSettings.heroImageUrl && (
         <div className="absolute inset-0 flex items-center justify-end pr-8 lg:pr-20 pointer-events-none">
           <motion.div
             initial={{ opacity: 0, x: 50 }}
@@ -61,8 +101,8 @@ export default function Hero({
           >
             <div className="aspect-square relative">
               <img
-                src={imageUrl}
-                alt={title}
+                src={heroSettings.heroImageUrl}
+                alt={heroSettings.heroTitle}
                 className="w-full h-full object-cover rounded-2xl border border-white/10"
               />
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-black/50 to-transparent" />
@@ -79,7 +119,7 @@ export default function Hero({
           <motion.div variants={animationVariants} initial="hidden" animate="visible">
             <div className="hero-badge">
               <span className="relative px-4 py-2 text-sm font-mono text-lime-400 border-l-4 border-lime-400 bg-white/5">
-                Hello, I'm
+                Hello, I&apos;m
               </span>
             </div>
           </motion.div>
@@ -97,45 +137,45 @@ export default function Hero({
           </motion.div>
 
           <motion.div variants={animationVariants} initial="hidden" animate="visible" transition={{ delay: 0.2 }}>
-            <p className="gradient-text-flow text-xl max-w-2xl lg:max-w-xl">{subtitle}</p>
+            <p className="gradient-text-flow text-xl max-w-2xl lg:max-w-xl">{heroSettings.heroSubtitle}</p>
           </motion.div>
 
           <motion.div variants={animationVariants} initial="hidden" animate="visible" transition={{ delay: 0.3 }}>
-            <p className="text-gray-400 text-lg max-w-2xl lg:max-w-xl leading-relaxed">{description}</p>
+            <p className="text-gray-400 text-lg max-w-2xl lg:max-w-xl leading-relaxed">{heroSettings.heroDescription}</p>
           </motion.div>
 
           <motion.div variants={animationVariants} initial="hidden" animate="visible" transition={{ delay: 0.4 }}>
             <div className="hero-ctas flex flex-wrap gap-4">
-              <Link href={ctaLink} className="hero-cta-primary">
-                {ctaText}
+              <Link href={heroSettings.heroCtaLink} className="hero-cta-primary">
+                {heroSettings.heroCtaText}
                 <ArrowRight className="w-4 h-4 flex-shrink-0" />
               </Link>
-              <Link href={secondaryCtaLink} className="hero-cta-secondary">
+              <Link href={heroSettings.heroSecondaryCtaLink} className="hero-cta-secondary">
                 <Mail className="w-4 h-4 flex-shrink-0" />
-                {secondaryCtaText}
+                {heroSettings.heroSecondaryCtaText}
               </Link>
             </div>
           </motion.div>
 
           <motion.div variants={animationVariants} initial="hidden" animate="visible" transition={{ delay: 0.5 }}>
             <div className="flex flex-wrap items-center gap-4 pt-6 border-t border-white/10">
-              {githubUrl && (
-                <a href={githubUrl} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-lime-400 transition-colors p-2 rounded-lg hover:bg-white/5" aria-label="GitHub">
+              {heroSettings.githubUrl && (
+                <a href={heroSettings.githubUrl} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-lime-400 transition-colors p-2 rounded-lg hover:bg-white/5" aria-label="GitHub">
                   <GitBranch className="w-6 h-6" />
                 </a>
               )}
-              {linkedinUrl && (
-                <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-lime-400 transition-colors p-2 rounded-lg hover:bg-white/5" aria-label="LinkedIn">
+              {heroSettings.linkedinUrl && (
+                <a href={heroSettings.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-lime-400 transition-colors p-2 rounded-lg hover:bg-white/5" aria-label="LinkedIn">
                   <LucideLink className="w-6 h-6" />
                 </a>
               )}
-              {twitterUrl && (
-                <a href={twitterUrl} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-lime-400 transition-colors p-2 rounded-lg hover:bg-white/5" aria-label="Twitter">
+              {heroSettings.twitterUrl && (
+                <a href={heroSettings.twitterUrl} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-lime-400 transition-colors p-2 rounded-lg hover:bg-white/5" aria-label="Twitter">
                   <MessageSquare className="w-6 h-6" />
                 </a>
               )}
-              {email && (
-                <a href={`mailto:${email}`} className="text-gray-500 hover:text-lime-400 transition-colors p-2 rounded-lg hover:bg-white/5" aria-label="Email">
+              {heroSettings.email && (
+                <a href={`mailto:${heroSettings.email}`} className="text-gray-500 hover:text-lime-400 transition-colors p-2 rounded-lg hover:bg-white/5" aria-label="Email">
                   <Mail className="w-6 h-6" />
                 </a>
               )}
@@ -145,7 +185,7 @@ export default function Hero({
 
         {/* Right Column - Placeholder for 3D scene or additional content */}
         <div className="hero-right">
-          {!imageUrl && (
+          {!heroSettings.heroImageUrl && (
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -156,7 +196,7 @@ export default function Hero({
                 <div className="text-center p-8">
                   <div className="w-32 h-32 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-lime-400 to-cyan-400 flex items-center justify-center">
                     <span className="text-4xl font-bold text-black" style={{ fontFamily: 'var(--font-display)' }}>
-                      {title.charAt(0)}
+                      {heroSettings.heroTitle.charAt(0)}
                     </span>
                   </div>
                   <p className="text-gray-400">Portfolio Preview</p>

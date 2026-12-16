@@ -3,6 +3,23 @@ import { db } from '@/db';
 import { skills } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { revalidateTag } from 'next/cache';
+
+const skillUpdateSchema = z.object({
+  category: z.string().min(1).max(100).optional(),
+  skillList: z.array(z.string()).default([]).optional(),
+  icon: z.string().max(100).optional(),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  sortOrder: z.number().int().default(0).optional(),
+  isVisible: z.boolean().default(true).optional(),
+});
+
+const CACHE_TAGS = ['skills', 'portfolio-data'] as const;
+
+function invalidateCache() {
+  CACHE_TAGS.forEach(tag => revalidateTag(tag, 'default'));
+}
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -43,7 +60,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
     const body = await request.json();
-    const { category, skillList, icon, color, sortOrder, isVisible } = body;
+    const validated = skillUpdateSchema.parse(body);
 
     const existing = await db.query.skills.findFirst({
       where: eq(skills.id, id),
@@ -56,20 +73,28 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const [result] = await db
       .update(skills)
       .set({
-        category: category ?? existing.category,
-        skillList: skillList ?? existing.skillList,
-        icon: icon !== undefined ? icon : existing.icon,
-        color: color !== undefined ? color : existing.color,
-        sortOrder: sortOrder ?? existing.sortOrder,
-        isVisible: isVisible ?? existing.isVisible,
+        category: validated.category ?? existing.category,
+        skillList: validated.skillList ?? existing.skillList,
+        icon: validated.icon ?? existing.icon,
+        color: validated.color ?? existing.color,
+        sortOrder: validated.sortOrder ?? existing.sortOrder,
+        isVisible: validated.isVisible ?? existing.isVisible,
         updatedAt: new Date(),
       })
       .where(eq(skills.id, id))
       .returning();
 
+    invalidateCache();
+
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error('Error updating skill:', error);
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { success: false, error: error.issues.map(e => e.message).join(', ') },
+        { status: 400 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: 'Failed to update skill' },
       { status: 500 }
@@ -86,6 +111,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
     await db.delete(skills).where(eq(skills.id, id));
+
+    invalidateCache();
 
     return NextResponse.json({ success: true });
   } catch (error) {

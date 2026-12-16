@@ -1,11 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Award, Calendar, ExternalLink, Copy } from 'lucide-react';
-
-// Framer Motion easing type
-type Easing = [number, number, number, number];
 
 interface Achievement {
   id: string;
@@ -17,10 +15,6 @@ interface Achievement {
   credentialId: string | null;
   issueDate: string | null;
   expiryDate: string | null;
-}
-
-interface AchievementsProps {
-  achievements: Achievement[];
 }
 
 const formatDate = (dateStr: string | null) => {
@@ -35,10 +29,58 @@ const containerVariants = {
 
 const itemVariants = {
   hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as Easing } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
 };
 
-export default function Achievements({ achievements }: AchievementsProps) {
+export default function Achievements() {
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchAchievements() {
+      try {
+        const res = await fetch('/api/public/achievements', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.success && data.data) {
+          setAchievements(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch achievements:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchAchievements();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <section id="achievements" className="section relative">
+        <div className="bg-code-theme" />
+        <div className="container relative z-10">
+          <div className="mb-16 lg:mb-20 animate-pulse">
+            <div className="h-4 w-32 bg-white/10 rounded mb-4" />
+            <div className="h-8 w-48 bg-white/10 rounded" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {[1, 2].map((i) => (
+              <div key={i} className="shiny-card p-6 animate-pulse">
+                <div className="flex gap-6">
+                  <div className="w-32 h-32 bg-white/5 rounded-xl" />
+                  <div className="flex-1">
+                    <div className="h-6 w-48 bg-white/10 rounded mb-2" />
+                    <div className="h-4 w-64 bg-white/10 rounded mb-4" />
+                    <div className="h-4 w-40 bg-white/10 rounded" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (!achievements.length) return null;
 
   return (

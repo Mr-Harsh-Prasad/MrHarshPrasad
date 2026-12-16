@@ -161,7 +161,7 @@ export default function AdminDashboard() {
           <h1 className="font-display text-4xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
             Dashboard
           </h1>
-          <p className="text-gray-400 mt-1">Welcome back! Here's an overview of your portfolio.</p>
+          <p className="text-gray-400 mt-1">Welcome back! Here&apos;s an overview of your portfolio.</p>
         </div>
         <div className="flex gap-3">
           <Link href="/admin/appearance">

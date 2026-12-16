@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Save, Palette, Type, Zap, ImageIcon, Link2, Globe } from 'lucide-react';
+import { Loader2, Save, Palette, Type, Zap, ImageIcon, Link2, Globe, Database, RefreshCw, AlertTriangle, Circle, Sparkles, Wand2, List } from 'lucide-react';
 
 interface SiteSettings {
   themePrimaryColor: string;
@@ -33,6 +33,20 @@ interface SiteSettings {
   heroCtaLink: string;
   heroSecondaryCtaText: string;
   heroSecondaryCtaLink: string;
+  // New Askane-style hero fields
+  heroEyebrowText: string;
+  heroEyebrowDotColor: string;
+  heroHeadlineLine1: string;
+  heroHeadlineHighlight1: string;
+  heroHeadlineLine2: string;
+  heroHeadlineHighlight2: string;
+  heroCenterpieceUrl: string;
+  heroCenterpieceType: string;
+  heroCenterpieceAlt: string;
+  heroSubcopyLine1: string;
+  heroSubcopyLine2: string;
+  // Marquee
+  marqueeItems: string[];
   siteTitle: string;
   siteDescription: string;
   siteUrl: string;
@@ -60,21 +74,38 @@ const defaultSettings: SiteSettings = {
   animationDuration: '0.6s',
   animationEasing: 'cubic-bezier(0.16, 1, 0.3, 1)',
   reducedMotion: false,
-  heroTitle: 'Harsh Prasad',
-  heroSubtitle: 'Computer Science Engineering Student | Frontend Developer | Cybersecurity Enthusiast',
-  heroDescription: 'Building accessible, performant web experiences with modern technologies.',
+  heroTitle: 'Your Name',
+  heroSubtitle: 'Your Title | Your Specialty',
+  heroDescription: 'Building amazing things with modern technologies.',
   heroImageUrl: '',
   heroCtaText: 'View Work',
   heroCtaLink: '#projects',
   heroSecondaryCtaText: 'Contact Me',
   heroSecondaryCtaLink: '#contact',
-  siteTitle: 'Mr Harsh Prasad | Portfolio',
-  siteDescription: 'Personal portfolio of Harsh Prasad - Computer Science student and Frontend Developer',
-  siteUrl: 'https://mrharshprasad-portfolio.vercel.app',
-  githubUrl: 'https://github.com/harshprasad',
-  linkedinUrl: 'https://linkedin.com/in/harshprasad',
+  // New Askane-style hero fields
+  heroEyebrowText: 'Full-Stack Engineer & Creative Developer',
+  heroEyebrowDotColor: '#ccff00',
+  heroHeadlineLine1: 'Engineered by',
+  heroHeadlineHighlight1: 'logic',
+  heroHeadlineLine2: 'Crafted for',
+  heroHeadlineHighlight2: 'humans',
+  heroCenterpieceUrl: '',
+  heroCenterpieceType: 'auto',
+  heroCenterpieceAlt: 'Interactive centerpiece',
+  heroSubcopyLine1: 'Building performant, accessible web experiences',
+  heroSubcopyLine2: 'with modern tech & thoughtful design',
+  // Marquee
+  marqueeItems: [
+    'Java', 'Spring Boot', 'Next.js', 'PostgreSQL', 'GSAP', 'TypeScript',
+    'React', 'Tailwind CSS', 'Docker', 'AWS', 'Neon', 'Vercel'
+  ],
+  siteTitle: 'Portfolio',
+  siteDescription: 'Personal portfolio',
+  siteUrl: 'https://your-domain.com',
+  githubUrl: 'https://github.com/yourusername',
+  linkedinUrl: 'https://linkedin.com/in/yourusername',
   twitterUrl: '',
-  email: 'harsh@example.com',
+  email: 'you@example.com',
   footerText: 'Built with Next.js, React, and Tailwind CSS',
   footerShowGithub: true,
   footerShowLinkedin: true,
@@ -136,6 +167,8 @@ export default function AppearancePage() {
   const [settings, setSettings] = useState<SiteSettings>(defaultSettings);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const [activeTab, setActiveTab] = useState('colors');
 
   useEffect(() => {
@@ -242,6 +275,55 @@ export default function AppearancePage() {
     }
   };
 
+  const handleInitDatabase = async () => {
+    setIsInitializing(true);
+    try {
+      const res = await fetch('/api/admin/database/init', {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: 'Success', description: data.message || 'Database initialized successfully', variant: 'success' });
+        router.refresh();
+        // Refetch settings to get updated data
+        await fetchSettings();
+      } else {
+        toast({ title: 'Error', description: data.error || 'Failed to initialize database', variant: 'destructive' });
+      }
+    } catch (error) {
+      console.error('Failed to initialize database:', error);
+      toast({ title: 'Error', description: 'Failed to initialize database', variant: 'destructive' });
+    } finally {
+      setIsInitializing(false);
+    }
+  };
+
+  const handleResetDatabase = async () => {
+    if (!confirm('⚠️ This will DELETE ALL DATA (projects, experience, skills, achievements, messages, etc.) and reset to defaults. This cannot be undone. Are you absolutely sure?')) {
+      return;
+    }
+    setIsResetting(true);
+    try {
+      const res = await fetch('/api/admin/database/reset', {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast({ title: 'Success', description: data.message || 'Database reset to defaults successfully', variant: 'success' });
+        router.refresh();
+        // Refetch settings to get updated data
+        await fetchSettings();
+      } else {
+        toast({ title: 'Error', description: data.error || 'Failed to reset database', variant: 'destructive' });
+      }
+    } catch (error) {
+      console.error('Failed to reset database:', error);
+      toast({ title: 'Error', description: 'Failed to reset database', variant: 'destructive' });
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -258,7 +340,7 @@ export default function AppearancePage() {
           <h1 className="font-display text-4xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
             Appearance
           </h1>
-          <p className="text-gray-400 mt-1">Customize your portfolio's look and feel</p>
+          <p className="text-gray-400 mt-1">Customize your portfolio&apos;s look and feel</p>
         </div>
         <Button onClick={handleSave} disabled={isSaving} className="gap-2">
           <Save className="w-4 h-4" />
@@ -268,7 +350,11 @@ export default function AppearancePage() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="hero">
+            <Sparkles className="w-4 h-4 mr-2" />
+            Hero
+          </TabsTrigger>
           <TabsTrigger value="colors">
             <Palette className="w-4 h-4 mr-2" />
             Colors
@@ -792,6 +878,54 @@ export default function AppearancePage() {
                   <span className="text-sm text-red-400">Maintenance Mode</span>
                 </Label>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Database Management */}
+          <Card className="border-amber-400/30">
+            <CardHeader>
+              <CardTitle className="text-amber-400 flex items-center gap-2">
+                <Database className="w-5 h-5" />
+                Database Management
+              </CardTitle>
+              <CardDescription>
+                Initialize or reset the database with default data. Useful for new deployments or fresh starts.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap gap-4">
+                <Button 
+                  onClick={handleInitDatabase} 
+                  disabled={isInitializing || isResetting}
+                  className="gap-2"
+                  variant="outline"
+                >
+                  <Database className="w-4 h-4" />
+                  {isInitializing ? (
+                    <> <Loader2 className="w-4 h-4 animate-spin" /> Initializing... </> 
+                  ) : (
+                    'Initialize Database'
+                  )}
+                </Button>
+                <Button 
+                  onClick={handleResetDatabase} 
+                  disabled={isInitializing || isResetting}
+                  className="gap-2 bg-red-500/20 text-red-400 hover:bg-red-500/30 border-red-500/30"
+                  variant="outline"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  {isResetting ? (
+                    <> <Loader2 className="w-4 h-4 animate-spin" /> Resetting... </> 
+                  ) : (
+                    'Reset to Defaults'
+                  )}
+                </Button>
+              </div>
+              <p className="text-xs text-gray-500">
+                <AlertTriangle className="w-3 h-3 inline mr-1" />
+                <strong>Reset</strong> will delete ALL data (projects, experience, skills, etc.) and re-seed with defaults.
+                This action can&apos;t be undone.
+              </p>
             </CardContent>
           </Card>
         </TabsContent>

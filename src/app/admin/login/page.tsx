@@ -3,6 +3,7 @@
 import { useState, Suspense } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Loader2, Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 function LoginForm() {
@@ -138,7 +139,7 @@ function LoginForm() {
         {/* Footer */}
         <div className="mt-8 text-center">
           <p className="text-sm text-gray-500">
-            <a href="/" className="hover:text-lime-400 transition-colors">← Back to Portfolio</a>
+            <Link href="/" className="hover:text-lime-400 transition-colors">← Back to Portfolio</Link>
           </p>
         </div>
       </div>

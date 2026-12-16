@@ -251,7 +251,7 @@ export default function ProjectDetail({ project }: ProjectDetailProps) {
               Interested in working together?
             </h2>
             <p className="text-gray-400 text-lg mb-8 max-w-2xl mx-auto">
-              I'm always open to discussing new projects, collaborations, or opportunities.
+              I&apos;m always open to discussing new projects, collaborations, or opportunities.
             </p>
             <Link href="#contact" className="btn-primary inline-flex items-center gap-2">
               Get In Touch

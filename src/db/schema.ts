@@ -37,7 +37,7 @@ export const siteSettings = pgTable('site_settings', {
   animationEasing: varchar('animation_easing', { length: 50 }).default('cubic-bezier(0.16, 1, 0.3, 1)'),
   reducedMotion: boolean('reduced_motion').default(false),
   
-  // Hero section
+  // Hero section - Askane-style editorial layout
   heroTitle: varchar('hero_title', { length: 200 }).default('Harsh Prasad'),
   heroSubtitle: text('hero_subtitle').default('Computer Science Engineering Student | Frontend Developer | Cybersecurity Enthusiast'),
   heroDescription: text('hero_description').default('Building accessible, performant web experiences with modern technologies.'),
@@ -46,6 +46,31 @@ export const siteSettings = pgTable('site_settings', {
   heroCtaLink: varchar('hero_cta_link', { length: 100 }).default('#projects'),
   heroSecondaryCtaText: varchar('hero_secondary_cta_text', { length: 50 }).default('Contact Me'),
   heroSecondaryCtaLink: varchar('hero_secondary_cta_link', { length: 100 }).default('#contact'),
+  
+  // Hero: Eyebrow badge above headline
+  heroEyebrowText: varchar('hero_eyebrow_text', { length: 150 }).default('Full-Stack Engineer & Creative Developer'),
+  heroEyebrowDotColor: varchar('hero_eyebrow_dot_color', { length: 7 }).default('#ccff00'),
+  
+  // Hero: Mixed-typography display headline (2 lines)
+  heroHeadlineLine1: varchar('hero_headline_line1', { length: 200 }).default('Engineered by'),
+  heroHeadlineHighlight1: varchar('hero_headline_highlight1', { length: 100 }).default('logic'),
+  heroHeadlineLine2: varchar('hero_headline_line2', { length: 200 }).default('Crafted for'),
+  heroHeadlineHighlight2: varchar('hero_headline_highlight2', { length: 100 }).default('humans'),
+  
+  // Hero: Centerpiece visual (3D render / PNG cutout / fallback)
+  heroCenterpieceUrl: varchar('hero_centerpiece_url', { length: 500 }),
+  heroCenterpieceType: varchar('hero_centerpiece_type', { length: 20 }).default('auto'), // 'image', '3d', 'fallback', 'auto'
+  heroCenterpieceAlt: varchar('hero_centerpiece_alt', { length: 200 }).default('Interactive centerpiece'),
+  
+  // Hero: Subcopy value proposition (2 lines)
+  heroSubcopyLine1: varchar('hero_subcopy_line1', { length: 200 }).default('Building performant, accessible web experiences'),
+  heroSubcopyLine2: varchar('hero_subcopy_line2', { length: 200 }).default('with modern tech & thoughtful design'),
+  
+  // Marquee: Technology/ecosystem strip
+  marqueeItems: jsonb('marquee_items').$type<string[]>().default([
+    'Java', 'Spring Boot', 'Next.js', 'PostgreSQL', 'GSAP', 'TypeScript',
+    'React', 'Tailwind CSS', 'Docker', 'AWS', 'Neon', 'Vercel'
+  ]),
   
   // SEO
   siteTitle: varchar('site_title', { length: 100 }).default('Mr Harsh Prasad | Portfolio'),

@@ -1,11 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import { Calendar, MapPin, Code2, CheckCircle } from 'lucide-react';
-
-// Framer Motion easing type
-type Easing = [number, number, number, number];
+import { Calendar, MapPin, CheckCircle } from 'lucide-react';
 
 interface Experience {
   id: string;
@@ -22,10 +20,6 @@ interface Experience {
   companyUrl: string | null;
 }
 
-interface ExperienceProps {
-  experiences: Experience[];
-}
-
 const formatDate = (dateStr: string | null) => {
   if (!dateStr) return 'Present';
   return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
@@ -38,10 +32,55 @@ const containerVariants = {
 
 const itemVariants = {
   hidden: { opacity: 0, x: -30 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as Easing } },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
 };
 
-export default function Experience({ experiences }: ExperienceProps) {
+export default function Experience() {
+  const [experiences, setExperiences] = useState<Experience[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchExperiences() {
+      try {
+        const res = await fetch('/api/public/experiences', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.success && data.data) {
+          setExperiences(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch experiences:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchExperiences();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <section id="experience" className="section relative">
+        <div className="bg-code-theme" />
+        <div className="container relative z-10">
+          <div className="mb-16 lg:mb-20 animate-pulse">
+            <div className="h-4 w-32 bg-white/10 rounded mb-4" />
+            <div className="h-8 w-48 bg-white/10 rounded" />
+          </div>
+          <div className="space-y-6 lg:space-y-8">
+            {[1, 2].map((i) => (
+              <div key={i} className="shiny-card relative p-6 lg:p-8 animate-pulse">
+                <div className="pl-8 lg:pl-20">
+                  <div className="h-6 w-48 bg-white/10 rounded mb-2" />
+                  <div className="h-4 w-64 bg-white/10 rounded mb-4" />
+                  <div className="h-4 w-40 bg-white/10 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (!experiences.length) return null;
 
   return (

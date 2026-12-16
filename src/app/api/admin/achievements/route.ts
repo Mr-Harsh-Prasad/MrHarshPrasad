@@ -3,6 +3,27 @@ import { db } from '@/db';
 import { achievements } from '@/db/schema';
 import { eq, desc, asc, count } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { revalidateTag } from 'next/cache';
+
+const achievementSchema = z.object({
+  title: z.string().min(1).max(200),
+  issuer: z.string().max(200).optional(),
+  description: z.string().optional(),
+  imageUrl: z.string().url().optional().or(z.literal('')),
+  credentialUrl: z.string().url().optional().or(z.literal('')),
+  credentialId: z.string().max(100).optional(),
+  issueDate: z.string().datetime().optional().nullable(),
+  expiryDate: z.string().datetime().optional().nullable(),
+  sortOrder: z.number().int().default(0),
+  isVisible: z.boolean().default(true),
+});
+
+const CACHE_TAGS = ['achievements', 'portfolio-data'] as const;
+
+function invalidateCache() {
+  CACHE_TAGS.forEach(tag => revalidateTag(tag, 'default'));
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,10 +36,8 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '10');
     const includeHidden = searchParams.get('includeHidden') === 'true';
-    const search = searchParams.get('search') || '';
 
     const offset = (page - 1) * limit;
-
     const where = includeHidden ? undefined : eq(achievements.isVisible, true);
 
     const [data, totalResult] = await Promise.all([
@@ -56,28 +75,25 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { title, issuer, description, imageUrl, credentialUrl, credentialId, issueDate, expiryDate, sortOrder, isVisible } = body;
-
-    if (!title) {
-      return NextResponse.json({ success: false, error: 'Missing required fields' }, { status: 400 });
-    }
+    const validated = achievementSchema.parse(body);
 
     const [result] = await db.insert(achievements).values({
-      title,
-      issuer: issuer || null,
-      description: description || null,
-      imageUrl: imageUrl || null,
-      credentialUrl: credentialUrl || null,
-      credentialId: credentialId || null,
-      issueDate: issueDate ? new Date(issueDate) : null,
-      expiryDate: expiryDate ? new Date(expiryDate) : null,
-      sortOrder: sortOrder || 0,
-      isVisible: isVisible !== false,
+      ...validated,
+      issueDate: validated.issueDate ? new Date(validated.issueDate) : null,
+      expiryDate: validated.expiryDate ? new Date(validated.expiryDate) : null,
     }).returning();
+
+    invalidateCache();
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error('Error creating achievement:', error);
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { success: false, error: error.issues.map(e => e.message).join(', ') },
+        { status: 400 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: 'Failed to create achievement' },
       { status: 500 }

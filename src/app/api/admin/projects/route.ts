@@ -3,6 +3,32 @@ import { db } from '@/db';
 import { projects } from '@/db/schema';
 import { eq, desc, asc, count } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { revalidateTag } from 'next/cache';
+
+const projectSchema = z.object({
+  title: z.string().min(1).max(200),
+  slug: z.string().min(1).max(200).regex(/^[a-z0-9-]+$/),
+  description: z.string().min(1),
+  shortDescription: z.string().max(300).optional(),
+  imageUrl: z.string().url().optional().or(z.literal('')),
+  thumbnailUrl: z.string().url().optional().or(z.literal('')),
+  techStack: z.array(z.string()).default([]),
+  liveLink: z.string().url().optional().or(z.literal('')),
+  githubLink: z.string().url().optional().or(z.literal('')),
+  demoVideoUrl: z.string().url().optional().or(z.literal('')),
+  sortOrder: z.number().int().default(0),
+  isVisible: z.boolean().default(true),
+  isFeatured: z.boolean().default(false),
+  startDate: z.string().datetime().optional().nullable(),
+  endDate: z.string().datetime().optional().nullable(),
+});
+
+const CACHE_TAGS = ['projects', 'portfolio-data'] as const;
+
+function invalidateCache() {
+  CACHE_TAGS.forEach(tag => revalidateTag(tag, 'default'));
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,7 +46,7 @@ export async function GET(request: NextRequest) {
     const offset = (page - 1) * limit;
 
     const where = includeHidden ? undefined : eq(projects.isVisible, true);
-    
+
     const [data, totalResult] = await Promise.all([
       db.query.projects.findMany({
         where,
@@ -56,15 +82,11 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { title, slug, description, shortDescription, imageUrl, thumbnailUrl, techStack, liveLink, githubLink, demoVideoUrl, sortOrder, isVisible, isFeatured, startDate, endDate } = body;
-
-    if (!title || !slug || !description) {
-      return NextResponse.json({ success: false, error: 'Missing required fields' }, { status: 400 });
-    }
+    const validated = projectSchema.parse(body);
 
     // Check slug uniqueness
     const existing = await db.query.projects.findFirst({
-      where: eq(projects.slug, slug),
+      where: eq(projects.slug, validated.slug),
     });
 
     if (existing) {
@@ -72,26 +94,22 @@ export async function POST(request: NextRequest) {
     }
 
     const [result] = await db.insert(projects).values({
-      title,
-      slug,
-      description,
-      shortDescription,
-      imageUrl: imageUrl || null,
-      thumbnailUrl: thumbnailUrl || null,
-      techStack: techStack || [],
-      liveLink: liveLink || null,
-      githubLink: githubLink || null,
-      demoVideoUrl: demoVideoUrl || null,
-      sortOrder: sortOrder || 0,
-      isVisible: isVisible !== false,
-      isFeatured: isFeatured || false,
-      startDate: startDate ? new Date(startDate) : null,
-      endDate: endDate ? new Date(endDate) : null,
+      ...validated,
+      startDate: validated.startDate ? new Date(validated.startDate) : null,
+      endDate: validated.endDate ? new Date(validated.endDate) : null,
     }).returning();
+
+    invalidateCache();
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error('Error creating project:', error);
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { success: false, error: error.issues.map(e => e.message).join(', ') },
+        { status: 400 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: 'Failed to create project' },
       { status: 500 }

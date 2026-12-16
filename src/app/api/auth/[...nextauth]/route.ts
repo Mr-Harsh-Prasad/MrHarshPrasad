@@ -6,6 +6,14 @@ import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
+interface AuthUser {
+  id: string;
+  email: string;
+  name?: string | null;
+  role?: string;
+  image?: string | null;
+}
+
 const credentialsSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
@@ -23,15 +31,19 @@ const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.id = user.id;
-        token.role = (user as any).role;
+        const authUser = user as AuthUser;
+        token.id = authUser.id;
+        token.role = authUser.role;
       }
       return token;
     },
     async session({ session, token }) {
       if (token) {
-        (session.user as any).id = token.id as string;
-        (session.user as any).role = token.role as string;
+        session.user = {
+          ...session.user,
+          id: token.id as string,
+          role: token.role as string,
+        } as AuthUser & typeof session.user;
       }
       return session;
     },

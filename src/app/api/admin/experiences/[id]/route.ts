@@ -3,6 +3,30 @@ import { db } from '@/db';
 import { experiences } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { revalidateTag } from 'next/cache';
+
+const experienceUpdateSchema = z.object({
+  company: z.string().min(1).max(200).optional(),
+  role: z.string().min(1).max(200).optional(),
+  location: z.string().max(200).optional(),
+  description: z.string().optional(),
+  achievements: z.array(z.string()).default([]).optional(),
+  techStack: z.array(z.string()).default([]).optional(),
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional().nullable(),
+  isCurrent: z.boolean().default(false).optional(),
+  sortOrder: z.number().int().default(0).optional(),
+  isVisible: z.boolean().default(true).optional(),
+  companyLogoUrl: z.string().url().optional().or(z.literal('')),
+  companyUrl: z.string().url().optional().or(z.literal('')),
+});
+
+const CACHE_TAGS = ['experiences', 'portfolio-data'] as const;
+
+function invalidateCache() {
+  CACHE_TAGS.forEach(tag => revalidateTag(tag, 'default'));
+}
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -43,7 +67,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
     const body = await request.json();
-    const { company, role, location, description, achievements, techStack, startDate, endDate, isCurrent, sortOrder, isVisible, companyLogoUrl, companyUrl } = body;
+    const validated = experienceUpdateSchema.parse(body);
 
     const existing = await db.query.experiences.findFirst({
       where: eq(experiences.id, id),
@@ -56,27 +80,35 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const [result] = await db
       .update(experiences)
       .set({
-        company: company ?? existing.company,
-        role: role ?? existing.role,
-        location: location !== undefined ? location : existing.location,
-        description: description !== undefined ? description : existing.description,
-        achievements: achievements ?? existing.achievements,
-        techStack: techStack ?? existing.techStack,
-        startDate: startDate ? new Date(startDate) : existing.startDate,
-        endDate: endDate ? new Date(endDate) : (endDate === null ? null : existing.endDate),
-        isCurrent: isCurrent ?? existing.isCurrent,
-        sortOrder: sortOrder ?? existing.sortOrder,
-        isVisible: isVisible ?? existing.isVisible,
-        companyLogoUrl: companyLogoUrl !== undefined ? companyLogoUrl : existing.companyLogoUrl,
-        companyUrl: companyUrl !== undefined ? companyUrl : existing.companyUrl,
+        company: validated.company ?? existing.company,
+        role: validated.role ?? existing.role,
+        location: validated.location ?? existing.location,
+        description: validated.description ?? existing.description,
+        achievements: validated.achievements ?? existing.achievements,
+        techStack: validated.techStack ?? existing.techStack,
+        startDate: validated.startDate ? new Date(validated.startDate) : existing.startDate,
+        endDate: validated.endDate ? new Date(validated.endDate) : (validated.endDate === null ? null : existing.endDate),
+        isCurrent: validated.isCurrent ?? existing.isCurrent,
+        sortOrder: validated.sortOrder ?? existing.sortOrder,
+        isVisible: validated.isVisible ?? existing.isVisible,
+        companyLogoUrl: validated.companyLogoUrl !== undefined ? validated.companyLogoUrl : existing.companyLogoUrl,
+        companyUrl: validated.companyUrl !== undefined ? validated.companyUrl : existing.companyUrl,
         updatedAt: new Date(),
       })
       .where(eq(experiences.id, id))
       .returning();
 
+    invalidateCache();
+
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error('Error updating experience:', error);
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { success: false, error: error.issues.map(e => e.message).join(', ') },
+        { status: 400 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: 'Failed to update experience' },
       { status: 500 }
@@ -93,6 +125,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
     await db.delete(experiences).where(eq(experiences.id, id));
+
+    invalidateCache();
 
     return NextResponse.json({ success: true });
   } catch (error) {

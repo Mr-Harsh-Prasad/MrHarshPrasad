@@ -1,12 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { GitBranch, ExternalLink, Code2 } from 'lucide-react';
-
-// Framer Motion easing type
-type Easing = [number, number, number, number];
 
 interface Project {
   id: string;
@@ -22,10 +20,6 @@ interface Project {
   isFeatured: boolean;
 }
 
-interface ProjectsProps {
-  projects: Project[];
-}
-
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
@@ -33,10 +27,57 @@ const containerVariants = {
 
 const itemVariants = {
   hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as Easing } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
 };
 
-export default function Projects({ projects }: ProjectsProps) {
+export default function Projects() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchProjects() {
+      try {
+        const res = await fetch('/api/public/projects', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.success && data.data) {
+          setProjects(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch projects:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchProjects();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <section id="projects" className="section relative">
+        <div className="bg-projects-theme" />
+        <div className="container relative z-10">
+          <div className="mb-16 lg:mb-20 animate-pulse">
+            <div className="h-4 w-32 bg-white/10 rounded mb-4" />
+            <div className="h-8 w-48 bg-white/10 rounded" />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+            {[1, 2].map((i) => (
+              <div key={i} className="shiny-card p-6 h-80 animate-pulse">
+                <div className="aspect-video bg-white/5 rounded-xl mb-6" />
+                <div className="h-6 w-48 bg-white/10 rounded mb-2" />
+                <div className="h-4 w-64 bg-white/10 rounded mb-4" />
+                <div className="flex flex-wrap gap-2 mb-6">
+                  {[1, 2, 3].map((j) => <div key={j} className="h-6 w-20 bg-white/5 rounded-full" />)}
+                </div>
+                <div className="h-1 w-24 bg-white/10 rounded" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (!projects.length) return null;
 
   const featuredProjects = projects.filter(p => p.isFeatured);
@@ -58,7 +99,7 @@ export default function Projects({ projects }: ProjectsProps) {
           <span className="section-subtitle">Projects</span>
           <h2 className="section-title gradient-text">Selected Work</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
-            A collection of projects I've built, showcasing various technologies and problem-solving approaches.
+            A collection of projects I&apos;ve built, showcasing various technologies and problem-solving approaches.
           </p>
         </motion.div>
 
@@ -69,7 +110,7 @@ export default function Projects({ projects }: ProjectsProps) {
           viewport={{ once: true, margin: '-100px' }}
           className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8"
         >
-          {displayProjects.map((project, index) => (
+          {displayProjects.map((project) => (
             <motion.article
               key={project.id}
               variants={itemVariants}

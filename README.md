@@ -56,8 +56,13 @@ cp .env.example .env.local
 
 Edit `.env.local` with your values:
 ```env
-# Database (NeonDB connection string)
-DATABASE_URL="postgresql://user:pass@host:5432/db?sslmode=require"
+# Database (NeonDB) - Pooled connection for runtime queries (Vercel serverless)
+# Get from: NeonDB Dashboard → Project → Connection Details → Pooled connection
+DATABASE_URL="postgresql://user:pass@ep-xxx.us-east-1.aws.neon.tech/portfolio?sslmode=require"
+
+# Database (NeonDB) - Direct connection for migrations
+# Get from: NeonDB Dashboard → Project → Connection Details → Direct connection
+DATABASE_URL_UNPOOLED="postgresql://user:pass@ep-xxx.us-east-1.aws.neon.tech/portfolio?sslmode=require"
 
 # NextAuth
 NEXTAUTH_URL="http://localhost:3000"
@@ -66,21 +71,50 @@ NEXTAUTH_SECRET="generate-with-openssl-rand-base64-32"
 # Admin email (ONLY this email can login)
 ADMIN_EMAIL="your-email@example.com"
 
+# Optional: Admin password (if not set, uses default 'Admin@123!ChangeMe')
+# ADMIN_PASSWORD="your-secure-password"
+
 # Public site URL
 NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 ```
 
-### 3. Database Setup
+### 3. Database Setup (One-Command Initialization)
+```bash
+# Initialize database (runs migrations + seeds default data)
+npm run db:init
+```
+
+**Or manually:**
 ```bash
 # Generate migrations
 npm run db:generate
 
-# Push schema to database
+# Push schema to database (uses DATABASE_URL_UNPOOLED)
 npm run db:push
 
 # Seed with sample data
 npm run db:seed
 ```
+
+### 4. Run Development Server
+```bash
+npm run dev
+```
+
+Visit:
+- **Portfolio**: http://localhost:3000
+- **Admin Login**: http://localhost:3000/admin/login
+
+### 5. First Login
+- Email: your `ADMIN_EMAIL`
+- Password: `Admin@123!ChangeMe` (from seed, or your `ADMIN_PASSWORD` if set)
+- **⚠️ Immediately change password in Admin → Settings!**
+
+### 6. New Neon Database? Zero-Friction Setup!
+1. Create a new Neon project
+2. Add `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to Vercel/`.env.local`
+3. Deploy or run `npm run db:init` locally
+4. Visit `/admin/appearance` → Click **"Initialize Database"** for one-click setup
 
 ### 4. Run Development Server
 ```bash

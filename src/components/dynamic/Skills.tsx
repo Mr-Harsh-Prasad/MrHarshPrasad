@@ -1,10 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Code2, Terminal, Database, Cloud, Globe, Shield, Wrench, Zap } from 'lucide-react';
-
-// Framer Motion easing type
-type Easing = [number, number, number, number];
 
 interface Skill {
   id: string;
@@ -13,10 +11,6 @@ interface Skill {
   icon: string | null;
   color: string | null;
   sortOrder: number;
-}
-
-interface SkillsProps {
-  skills: Skill[];
 }
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -35,10 +29,57 @@ const containerVariants = {
 
 const itemVariants = {
   hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as Easing } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
 };
 
-export default function Skills({ skills }: SkillsProps) {
+export default function Skills() {
+  const [skills, setSkills] = useState<Skill[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchSkills() {
+      try {
+        const res = await fetch('/api/public/skills', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.success && data.data) {
+          setSkills(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch skills:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchSkills();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <section id="skills" className="section relative">
+        <div className="bg-code-theme" />
+        <div className="container relative z-10">
+          <div className="mb-16 lg:mb-20 animate-pulse">
+            <div className="h-4 w-32 bg-white/10 rounded mb-4" />
+            <div className="h-8 w-48 bg-white/10 rounded" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="shiny-card p-6 animate-pulse">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-14 h-14 rounded-xl bg-white/5" />
+                  <div className="h-6 w-32 bg-white/10 rounded" />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[1, 2, 3, 4].map((j) => <div key={j} className="h-8 w-20 bg-white/5 rounded-lg" />)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (!skills.length) return null;
 
   return (

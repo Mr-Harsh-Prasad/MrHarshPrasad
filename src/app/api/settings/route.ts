@@ -1,11 +1,25 @@
 import { db } from '@/db';
 import { siteSettings } from '@/db/schema';
 import { NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
+
+// Cached version for public consumption
+const getSettingsCached = unstable_cache(
+  async () => {
+    const settings = await db.query.siteSettings.findFirst();
+    return settings;
+  },
+  ['site-settings-public'],
+  {
+    tags: ['site-settings', 'portfolio-data'],
+    revalidate: 3600, // 1 hour fallback
+  }
+);
 
 export async function GET() {
   try {
-    const settings = await db.query.siteSettings.findFirst();
-    
+    const settings = await getSettingsCached();
+
     if (!settings) {
       // Return default settings
       return NextResponse.json({
@@ -23,21 +37,21 @@ export async function GET() {
           animationDuration: '0.6s',
           animationEasing: 'cubic-bezier(0.16, 1, 0.3, 1)',
           reducedMotion: false,
-          heroTitle: 'Harsh Prasad',
-          heroSubtitle: 'Computer Science Engineering Student | Frontend Developer | Cybersecurity Enthusiast',
-          heroDescription: 'Building accessible, performant web experiences with modern technologies.',
+          heroTitle: 'Your Name',
+          heroSubtitle: 'Your Title | Your Specialty',
+          heroDescription: 'Building amazing things with modern technologies.',
           heroImageUrl: '',
           heroCtaText: 'View Work',
           heroCtaLink: '#projects',
           heroSecondaryCtaText: 'Contact Me',
           heroSecondaryCtaLink: '#contact',
-          siteTitle: 'Mr Harsh Prasad | Portfolio',
-          siteDescription: 'Personal portfolio of Harsh Prasad - Computer Science student and Frontend Developer',
-          siteUrl: 'https://mrharshprasad-portfolio.vercel.app',
-          githubUrl: 'https://github.com/harshprasad',
-          linkedinUrl: 'https://linkedin.com/in/harshprasad',
+          siteTitle: 'Portfolio',
+          siteDescription: 'Personal portfolio',
+          siteUrl: 'https://your-domain.com',
+          githubUrl: 'https://github.com/yourusername',
+          linkedinUrl: 'https://linkedin.com/in/yourusername',
           twitterUrl: '',
-          email: 'harsh@example.com',
+          email: 'you@example.com',
           footerText: 'Built with Next.js, React, and Tailwind CSS',
           footerShowGithub: true,
           footerShowLinkedin: true,
@@ -46,7 +60,7 @@ export async function GET() {
         }
       });
     }
-    
+
     return NextResponse.json({ success: true, data: settings });
   } catch (error) {
     console.error('Error fetching settings:', error);

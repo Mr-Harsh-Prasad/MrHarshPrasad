@@ -3,9 +3,32 @@
 import { db } from '@/db';
 import { siteSettings, projects, experiences, educations, skills, achievements, users, contactMessages } from '@/db/schema';
 import { eq, desc, asc, and, ilike, or } from 'drizzle-orm';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+
+// Cache tags for granular invalidation
+const CACHE_TAG_ALL = 'portfolio-data';
+const CACHE_TAG_SITE_SETTINGS = 'site-settings';
+const CACHE_TAG_PROJECTS = 'projects';
+const CACHE_TAG_EXPERIENCES = 'experiences';
+const CACHE_TAG_EDUCATIONS = 'educations';
+const CACHE_TAG_SKILLS = 'skills';
+const CACHE_TAG_ACHIEVEMENTS = 'achievements';
+const CACHE_TAG_MESSAGES = 'messages';
+
+function revalidateAll() {
+  revalidateTag(CACHE_TAG_ALL, 'default');
+  revalidateTag(CACHE_TAG_SITE_SETTINGS, 'default');
+  revalidateTag(CACHE_TAG_PROJECTS, 'default');
+  revalidateTag(CACHE_TAG_EXPERIENCES, 'default');
+  revalidateTag(CACHE_TAG_EDUCATIONS, 'default');
+  revalidateTag(CACHE_TAG_SKILLS, 'default');
+  revalidateTag(CACHE_TAG_ACHIEVEMENTS, 'default');
+  revalidateTag(CACHE_TAG_MESSAGES, 'default');
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin', 'layout');
+}
 
 // ============================================
 // SITE SETTINGS ACTIONS
@@ -61,6 +84,12 @@ export async function getSiteSettings() {
   }
 }
 
+// Cache-tagged version for public API
+export async function getSiteSettingsCached() {
+  const settings = await db.query.siteSettings.findFirst();
+  return settings;
+}
+
 export async function updateSiteSettings(data: z.infer<typeof siteSettingsSchema>) {
   try {
     const validated = siteSettingsSchema.parse(data);
@@ -78,8 +107,7 @@ export async function updateSiteSettings(data: z.infer<typeof siteSettingsSchema
       [result] = await db.insert(siteSettings).values(validated).returning();
     }
     
-    revalidatePath('/admin/appearance');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error updating site settings:', error);
@@ -157,8 +185,7 @@ export async function createProject(data: z.infer<typeof projectSchema>) {
       endDate: validated.endDate ? new Date(validated.endDate) : null,
     }).returning();
     
-    revalidatePath('/admin/projects');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error creating project:', error);
@@ -195,8 +222,7 @@ export async function updateProject(id: string, data: Partial<z.infer<typeof pro
       .where(eq(projects.id, id))
       .returning();
     
-    revalidatePath('/admin/projects');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error updating project:', error);
@@ -210,8 +236,7 @@ export async function updateProject(id: string, data: Partial<z.infer<typeof pro
 export async function deleteProject(id: string) {
   try {
     await db.delete(projects).where(eq(projects.id, id));
-    revalidatePath('/admin/projects');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true };
   } catch (error) {
     console.error('Error deleting project:', error);
@@ -227,8 +252,7 @@ export async function reorderProjects(projectIds: string[]) {
         .set({ sortOrder: i, updatedAt: new Date() })
         .where(eq(projects.id, projectIds[i]));
     }
-    revalidatePath('/admin/projects');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true };
   } catch (error) {
     console.error('Error reordering projects:', error);
@@ -280,8 +304,7 @@ export async function createExperience(data: z.infer<typeof experienceSchema>) {
       endDate: validated.endDate ? new Date(validated.endDate) : null,
     }).returning();
     
-    revalidatePath('/admin/experience');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error creating experience:', error);
@@ -307,8 +330,7 @@ export async function updateExperience(id: string, data: Partial<z.infer<typeof 
       .where(eq(experiences.id, id))
       .returning();
     
-    revalidatePath('/admin/experience');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error updating experience:', error);
@@ -322,8 +344,7 @@ export async function updateExperience(id: string, data: Partial<z.infer<typeof 
 export async function deleteExperience(id: string) {
   try {
     await db.delete(experiences).where(eq(experiences.id, id));
-    revalidatePath('/admin/experience');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true };
   } catch (error) {
     console.error('Error deleting experience:', error);
@@ -376,8 +397,7 @@ export async function createEducation(data: z.infer<typeof educationSchema>) {
       endDate: validated.endDate ? new Date(validated.endDate) : null,
     }).returning();
     
-    revalidatePath('/admin/education');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error creating education:', error);
@@ -403,8 +423,7 @@ export async function updateEducation(id: string, data: Partial<z.infer<typeof e
       .where(eq(educations.id, id))
       .returning();
     
-    revalidatePath('/admin/education');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error updating education:', error);
@@ -418,8 +437,7 @@ export async function updateEducation(id: string, data: Partial<z.infer<typeof e
 export async function deleteEducation(id: string) {
   try {
     await db.delete(educations).where(eq(educations.id, id));
-    revalidatePath('/admin/education');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true };
   } catch (error) {
     console.error('Error deleting education:', error);
@@ -459,8 +477,7 @@ export async function createSkill(data: z.infer<typeof skillSchema>) {
     const validated = skillSchema.parse(data);
     const [result] = await db.insert(skills).values(validated).returning();
     
-    revalidatePath('/admin/skills');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error creating skill:', error);
@@ -480,8 +497,7 @@ export async function updateSkill(id: string, data: Partial<z.infer<typeof skill
       .where(eq(skills.id, id))
       .returning();
     
-    revalidatePath('/admin/skills');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error updating skill:', error);
@@ -495,8 +511,7 @@ export async function updateSkill(id: string, data: Partial<z.infer<typeof skill
 export async function deleteSkill(id: string) {
   try {
     await db.delete(skills).where(eq(skills.id, id));
-    revalidatePath('/admin/skills');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true };
   } catch (error) {
     console.error('Error deleting skill:', error);
@@ -544,8 +559,7 @@ export async function createAchievement(data: z.infer<typeof achievementSchema>)
       expiryDate: validated.expiryDate ? new Date(validated.expiryDate) : null,
     }).returning();
     
-    revalidatePath('/admin/achievements');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error creating achievement:', error);
@@ -570,8 +584,7 @@ export async function updateAchievement(id: string, data: Partial<z.infer<typeof
       .where(eq(achievements.id, id))
       .returning();
     
-    revalidatePath('/admin/achievements');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true, data: result };
   } catch (error) {
     console.error('Error updating achievement:', error);
@@ -585,8 +598,7 @@ export async function updateAchievement(id: string, data: Partial<z.infer<typeof
 export async function deleteAchievement(id: string) {
   try {
     await db.delete(achievements).where(eq(achievements.id, id));
-    revalidatePath('/admin/achievements');
-    revalidatePath('/');
+    revalidateAll();
     return { success: true };
   } catch (error) {
     console.error('Error deleting achievement:', error);
@@ -616,7 +628,7 @@ export async function markMessageAsRead(id: string) {
       .update(contactMessages)
       .set({ isRead: true })
       .where(eq(contactMessages.id, id));
-    revalidatePath('/admin/messages');
+    revalidateAll();
     return { success: true };
   } catch (error) {
     console.error('Error marking message as read:', error);
@@ -627,7 +639,7 @@ export async function markMessageAsRead(id: string) {
 export async function deleteMessage(id: string) {
   try {
     await db.delete(contactMessages).where(eq(contactMessages.id, id));
-    revalidatePath('/admin/messages');
+    revalidateAll();
     return { success: true };
   } catch (error) {
     console.error('Error deleting message:', error);
@@ -709,5 +721,97 @@ export async function initializeDefaultAdmin() {
   } catch (error) {
     console.error('Error initializing admin:', error);
     return { success: false, error: 'Failed to initialize admin user' };
+  }
+}
+
+/**
+ * Full Database Initialization
+ * Runs migrations (if needed) and seeds default data.
+ * Can be called from admin "Initialize Database" button.
+ */
+export async function initializeDatabase() {
+  try {
+    const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123!ChangeMe';
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://your-domain.com';
+    const siteTitle = 'Portfolio';
+
+    if (!adminEmail) {
+      return { success: false, error: 'ADMIN_EMAIL not configured' };
+    }
+
+    // Import seed function dynamically to avoid circular deps
+    const { seedDatabase } = await import('@/scripts/seed-core');
+    
+    // Use the pooled db connection for seeding
+    await seedDatabase(db, {
+      adminEmail,
+      adminPassword,
+      siteUrl,
+      siteTitle,
+      skipSampleContent: false,
+    });
+
+    revalidateAll();
+    
+    return { 
+      success: true, 
+      message: 'Database initialized successfully',
+      credentials: { email: adminEmail, password: adminPassword }
+    };
+  } catch (error) {
+    console.error('Error initializing database:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to initialize database';
+    return { success: false, error: errorMessage };
+  }
+}
+
+/**
+ * Reset Database to Defaults
+ * Deletes all data and re-seeds with defaults.
+ * Use with caution!
+ */
+export async function resetDatabase() {
+  try {
+    const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123!ChangeMe';
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://your-domain.com';
+    const siteTitle = 'Portfolio';
+
+    if (!adminEmail) {
+      return { success: false, error: 'ADMIN_EMAIL not configured' };
+    }
+
+    // Delete all data in reverse dependency order
+    await db.delete(contactMessages);
+    await db.delete(achievements);
+    await db.delete(skills);
+    await db.delete(educations);
+    await db.delete(experiences);
+    await db.delete(projects);
+    await db.delete(siteSettings);
+    await db.delete(users);
+
+    // Re-seed
+    const { seedDatabase } = await import('@/scripts/seed-core');
+    await seedDatabase(db, {
+      adminEmail,
+      adminPassword,
+      siteUrl,
+      siteTitle,
+      skipSampleContent: false,
+    });
+
+    revalidateAll();
+    
+    return { 
+      success: true, 
+      message: 'Database reset to defaults successfully',
+      credentials: { email: adminEmail, password: adminPassword }
+    };
+  } catch (error) {
+    console.error('Error resetting database:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to reset database';
+    return { success: false, error: errorMessage };
   }
 }

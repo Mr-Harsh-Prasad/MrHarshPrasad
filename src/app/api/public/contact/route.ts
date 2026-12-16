@@ -2,19 +2,29 @@ import { db } from '@/db';
 import { contactMessages, siteSettings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
+
+const getContactInfoCached = unstable_cache(
+  async () => {
+    const settings = await db.query.siteSettings.findFirst();
+    return {
+      email: settings?.email || 'you@example.com',
+      githubUrl: settings?.githubUrl || '',
+      linkedinUrl: settings?.linkedinUrl || '',
+      twitterUrl: settings?.twitterUrl || '',
+    };
+  },
+  ['contact-info-public'],
+  {
+    tags: ['site-settings', 'portfolio-data'],
+    revalidate: 3600,
+  }
+);
 
 export async function GET() {
   try {
-    const settings = await db.query.siteSettings.findFirst();
-    return NextResponse.json({ 
-      success: true, 
-      data: {
-        email: settings?.email || 'harsh@example.com',
-        githubUrl: settings?.githubUrl || '',
-        linkedinUrl: settings?.linkedinUrl || '',
-        twitterUrl: settings?.twitterUrl || '',
-      }
-    });
+    const data = await getContactInfoCached();
+    return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error('Error fetching contact info:', error);
     return NextResponse.json(

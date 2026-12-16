@@ -3,6 +3,13 @@ import { db } from '@/db';
 import { contactMessages } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
+
+const CACHE_TAGS = ['messages', 'portfolio-data'] as const;
+
+function invalidateCache() {
+  CACHE_TAGS.forEach(tag => revalidateTag(tag, 'default'));
+}
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -60,6 +67,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       })
       .where(eq(contactMessages.id, id));
 
+    invalidateCache();
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error updating message:', error);
@@ -79,6 +88,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
     await db.delete(contactMessages).where(eq(contactMessages.id, id));
+
+    invalidateCache();
 
     return NextResponse.json({ success: true });
   } catch (error) {
