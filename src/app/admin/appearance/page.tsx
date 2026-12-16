@@ -476,6 +476,215 @@ export default function AppearancePage() {
           </Card>
         </TabsContent>
 
+        {/* Hero Tab - Askane-style Editorial Hero */}
+        <TabsContent value="hero" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Hero Section (Askane-Style)</CardTitle>
+              <CardDescription>Configure the editorial hero layout with mixed typography, centerpiece visual, and dual CTAs</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Eyebrow Badge */}
+              <div className="space-y-2">
+                <Label htmlFor="heroEyebrowText">Eyebrow Badge Text</Label>
+                <Input
+                  id="heroEyebrowText"
+                  value={settings.heroEyebrowText}
+                  onChange={(e) => handleChange('heroEyebrowText', e.target.value)}
+                  placeholder="Full-Stack Engineer & Creative Developer"
+                />
+                <p className="text-xs text-gray-500">Small badge above the headline with pulsing status dot</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="heroEyebrowDotColor">Status Dot Color</Label>
+                <div className="flex items-center gap-3">
+                  <Input
+                    id="heroEyebrowDotColor"
+                    type="color"
+                    value={settings.heroEyebrowDotColor}
+                    onChange={(e) => handleChange('heroEyebrowDotColor', e.target.value)}
+                    className="w-12 h-12 rounded-lg border border-white/20 bg-white/5 cursor-pointer p-0"
+                  />
+                  <Input
+                    value={settings.heroEyebrowDotColor}
+                    onChange={(e) => handleChange('heroEyebrowDotColor', e.target.value)}
+                    placeholder="#ccff00"
+                  />
+                </div>
+              </div>
+
+              {/* Mixed-Typography Headline */}
+              <div className="pt-4 border-t border-white/10">
+                <Label className="text-sm font-medium text-gray-300">Mixed-Typography Display Headline</Label>
+                <p className="text-xs text-gray-500 mb-4">Two-line headline with geometric sans + italic serif highlights</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="heroHeadlineLine1">Line 1 - Base Text</Label>
+                    <Input
+                      id="heroHeadlineLine1"
+                      value={settings.heroHeadlineLine1}
+                      onChange={(e) => handleChange('heroHeadlineLine1', e.target.value)}
+                      placeholder="Engineered by"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="heroHeadlineHighlight1">Line 1 - Highlight (Italic Serif)</Label>
+                    <Input
+                      id="heroHeadlineHighlight1"
+                      value={settings.heroHeadlineHighlight1}
+                      onChange={(e) => handleChange('heroHeadlineHighlight1', e.target.value)}
+                      placeholder="logic"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="heroHeadlineLine2">Line 2 - Base Text</Label>
+                    <Input
+                      id="heroHeadlineLine2"
+                      value={settings.heroHeadlineLine2}
+                      onChange={(e) => handleChange('heroHeadlineLine2', e.target.value)}
+                      placeholder="Crafted for"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="heroHeadlineHighlight2">Line 2 - Highlight (Italic Serif)</Label>
+                    <Input
+                      id="heroHeadlineHighlight2"
+                      value={settings.heroHeadlineHighlight2}
+                      onChange={(e) => handleChange('heroHeadlineHighlight2', e.target.value)}
+                      placeholder="humans"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Centerpiece Visual */}
+              <div className="pt-4 border-t border-white/10 space-y-4">
+                <Label className="text-sm font-medium text-gray-300">Centerpiece Visual</Label>
+                <p className="text-xs text-gray-500">3D render, transparent PNG cutout, or leave empty for glassmorphism fallback</p>
+                <div className="space-y-2">
+                  <Label htmlFor="heroCenterpieceUrl">Centerpiece Image URL</Label>
+                  <Input
+                    id="heroCenterpieceUrl"
+                    type="url"
+                    value={settings.heroCenterpieceUrl}
+                    onChange={(e) => handleChange('heroCenterpieceUrl', e.target.value)}
+                    placeholder="https://example.com/centerpiece.png"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="heroCenterpieceType">Centerpiece Type</Label>
+                  <Select value={settings.heroCenterpieceType} onValueChange={(v) => handleChange('heroCenterpieceType', v)}>
+                    <SelectTrigger id="heroCenterpieceType">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto">Auto (detect from URL)</SelectItem>
+                      <SelectItem value="image">Image (PNG/JPG/WebP)</SelectItem>
+                      <SelectItem value="3d">3D Scene (requires 3D model)</SelectItem>
+                      <SelectItem value="fallback">Glassmorphism Fallback</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="heroCenterpieceAlt">Alt Text</Label>
+                  <Input
+                    id="heroCenterpieceAlt"
+                    value={settings.heroCenterpieceAlt}
+                    onChange={(e) => handleChange('heroCenterpieceAlt', e.target.value)}
+                    placeholder="Interactive centerpiece"
+                  />
+                </div>
+              </div>
+
+              {/* Subcopy Value Proposition */}
+              <div className="pt-4 border-t border-white/10 space-y-4">
+                <Label className="text-sm font-medium text-gray-300">Subcopy (Value Proposition - 2 Lines)</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="heroSubcopyLine1">Line 1</Label>
+                    <Input
+                      id="heroSubcopyLine1"
+                      value={settings.heroSubcopyLine1}
+                      onChange={(e) => handleChange('heroSubcopyLine1', e.target.value)}
+                      placeholder="Building performant, accessible web experiences"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="heroSubcopyLine2">Line 2</Label>
+                    <Input
+                      id="heroSubcopyLine2"
+                      value={settings.heroSubcopyLine2}
+                      onChange={(e) => handleChange('heroSubcopyLine2', e.target.value)}
+                      placeholder="with modern tech &amp; thoughtful design"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Dual CTA Buttons */}
+              <div className="pt-4 border-t border-white/10 space-y-4">
+                <Label className="text-sm font-medium text-gray-300">Primary CTA Button</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="heroCtaText">Button Text</Label>
+                    <Input
+                      id="heroCtaText"
+                      value={settings.heroCtaText}
+                      onChange={(e) => handleChange('heroCtaText', e.target.value)}
+                      placeholder="View Projects"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="heroCtaLink">Button Link</Label>
+                    <Input
+                      id="heroCtaLink"
+                      value={settings.heroCtaLink}
+                      onChange={(e) => handleChange('heroCtaLink', e.target.value)}
+                      placeholder="#projects"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-4">
+                <Label className="text-sm font-medium text-gray-300">Secondary CTA Button</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="heroSecondaryCtaText">Button Text</Label>
+                    <Input
+                      id="heroSecondaryCtaText"
+                      value={settings.heroSecondaryCtaText}
+                      onChange={(e) => handleChange('heroSecondaryCtaText', e.target.value)}
+                      placeholder="Get in Touch"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="heroSecondaryCtaLink">Button Link</Label>
+                    <Input
+                      id="heroSecondaryCtaLink"
+                      value={settings.heroSecondaryCtaLink}
+                      onChange={(e) => handleChange('heroSecondaryCtaLink', e.target.value)}
+                      placeholder="#contact"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Marquee Items */}
+              <div className="pt-4 border-t border-white/10 space-y-4">
+                <Label className="text-sm font-medium text-gray-300">Marquee Strip (Tech Logos/Badges)</Label>
+                <p className="text-xs text-gray-500">Comma-separated list of technologies for the infinite marquee strip</p>
+                <Textarea
+                  id="marqueeItems"
+                  value={settings.marqueeItems?.join(', ') || ''}
+                  onChange={(e) => handleChange('marqueeItems', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                  placeholder="Java, Spring Boot, Next.js, PostgreSQL, GSAP, TypeScript, React, Tailwind CSS, Docker, AWS, Neon, Vercel"
+                  rows={3}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {/* Typography Tab */}
         <TabsContent value="typography" className="space-y-6">
           <Card>
