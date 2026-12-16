@@ -190,7 +190,7 @@ export default function AppearancePage() {
     }
   };
 
-  const handleChange = (key: keyof SiteSettings, value: string | boolean) => {
+  const handleChange = (key: keyof SiteSettings, value: string | boolean | string[]) => {
     setSettings(prev => ({ ...prev, [key]: value }));
   };
 

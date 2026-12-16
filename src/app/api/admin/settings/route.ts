@@ -1,10 +1,12 @@
 import { auth } from '@/app/api/auth/[...nextauth]/route';
-import { db } from '@/db';
+import { requireDb } from '@/db';
 import { siteSettings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { revalidateTag } from 'next/cache';
+
+const db = requireDb();
 
 // Validation schema matching the Server Action
 const settingsSchema = z.object({

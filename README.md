@@ -1,6 +1,6 @@
 # Mr Harsh Prasad — Dynamic CMS-Driven Portfolio
 
-A fully dynamic, CMS-driven portfolio built with **Next.js 15 (App Router)**, **PostgreSQL (NeonDB)**, **Drizzle ORM**, **Tailwind CSS**, **Framer Motion**, and **NextAuth.js**.
+A fully dynamic, CMS-driven portfolio built with **Next.js 15 (App Router)**, **PostgreSQL (NeonDB)**, **Drizzle ORM**, **Tailwind CSS**, **Framer Motion**, **GSAP**, **Lenis**, and **NextAuth.js**.
 
 ## ✨ Features
 
@@ -28,7 +28,8 @@ A fully dynamic, CMS-driven portfolio built with **Next.js 15 (App Router)**, **
 
 ### 🎬 Public Portfolio
 - Server-side rendered for SEO
-- Framer Motion animations (staggered, scroll-triggered)
+- GSAP + Lenis smooth scroll with ScrollTrigger animations
+- Framer Motion entrance animations
 - Dynamic CSS variables from database
 - Responsive design with mobile-first approach
 - 3D background effects (Three.js / React Three Fiber)
@@ -58,11 +59,11 @@ Edit `.env.local` with your values:
 ```env
 # Database (NeonDB) - Pooled connection for runtime queries (Vercel serverless)
 # Get from: NeonDB Dashboard → Project → Connection Details → Pooled connection
-DATABASE_URL="postgresql://user:pass@ep-xxx.us-east-1.aws.neon.tech/portfolio?sslmode=require"
+DATABASE_URL="postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/dbname?sslmode=require"
 
 # Database (NeonDB) - Direct connection for migrations
 # Get from: NeonDB Dashboard → Project → Connection Details → Direct connection
-DATABASE_URL_UNPOOLED="postgresql://user:pass@ep-xxx.us-east-1.aws.neon.tech/portfolio?sslmode=require"
+DATABASE_URL_UNPOOLED="postgresql://user:pass@ep-xxx.region.aws.neon.tech/dbname?sslmode=require"
 
 # NextAuth
 NEXTAUTH_URL="http://localhost:3000"
@@ -116,74 +117,64 @@ Visit:
 3. Deploy or run `npm run db:init` locally
 4. Visit `/admin/appearance` → Click **"Initialize Database"** for one-click setup
 
-### 4. Run Development Server
-```bash
-npm run dev
-```
-
-Visit:
-- **Portfolio**: http://localhost:3000
-- **Admin Login**: http://localhost:3000/admin/login
-
-### 5. First Login
-- Email: your `ADMIN_EMAIL`
-- Password: `Admin@123!ChangeMe` (from seed)
-- **⚠️ Immediately change password in Settings!**
-
 ---
 
-## 📁 Project Structure
+## 🌐 GitHub → Vercel + Neon Deployment (Production)
 
+### Prerequisites
+- GitHub account
+- Vercel account (connect to GitHub)
+- NeonDB account (https://neon.tech)
+
+### Step-by-Step Deployment
+
+#### 1. Create NeonDB Project
+1. Go to https://neon.tech and create a new project
+2. In Neon Dashboard → **Connection Details**, copy:
+   - **Pooled connection** → This is your `DATABASE_URL` (for runtime queries)
+   - **Direct connection** → This is your `DATABASE_URL_UNPOOLED` (for migrations)
+3. Save both connection strings securely
+
+#### 2. Push to GitHub
+```bash
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
+git push -u origin main
 ```
-src/
-├── app/
-│   ├── api/
-│   │   ├── admin/           # Admin API routes (protected)
-│   │   │   ├── projects/
-│   │   │   ├── experiences/
-│   │   │   ├── educations/
-│   │   │   ├── skills/
-│   │   │   ├── achievements/
-│   │   │   ├── messages/
-│   │   │   └── settings/
-│   │   ├── auth/            # NextAuth configuration
-│   │   ├── public/          # Public API routes
-│   │   └── settings/        # Public settings endpoint
-│   ├── admin/               # Admin dashboard pages
-│   │   ├── appearance/      # Theme customization
-│   │   ├── projects/        # Project management
-│   │   ├── experience/      # Experience management
-│   │   ├── education/       # Education management
-│   │   ├── skills/          # Skills management
-│   │   ├── achievements/    # Achievements management
-│   │   ├── messages/        # Contact messages
-│   │   ├── settings/        # Admin account settings
-│   │   └── login/           # Login page
-│   ├── page.tsx             # Public portfolio homepage
-│   ├── layout.tsx           # Root layout with theme provider
-│   └── globals.css          # Global styles & CSS variables
-├── components/
-│   ├── dynamic/             # Dynamic portfolio sections
-│   │   ├── Hero.tsx
-│   │   ├── Projects.tsx
-│   │   ├── Experience.tsx
-│   │   ├── Education.tsx
-│   │   ├── Skills.tsx
-│   │   ├── Achievements.tsx
-│   │   ├── Contact.tsx
-│   │   └── Footer.tsx
-│   ├── ui/                  # Shadcn/UI components
-│   ├── 3d/                  # Three.js components
-│   └── ThemeProvider.tsx    # Client-side theme sync
-├── db/
-│   ├── index.ts             # Drizzle client
-│   └── schema.ts            # Database schema
-├── actions/
-│   └── index.ts             # Server actions (CRUD)
-├── lib/
-│   └── utils.ts             # Utility functions
-└── middleware.ts            # Auth protection middleware
-```
+
+#### 3. Import in Vercel
+1. Go to https://vercel.com/new
+2. Import your GitHub repository
+3. **Important**: Do NOT add environment variables yet — deploy first to get the Vercel URL
+
+#### 4. Configure Environment Variables in Vercel
+After first deployment, go to **Vercel Dashboard → Your Project → Settings → Environment Variables** and add **ALL** of these for **Production**, **Preview**, AND **Development**:
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `DATABASE_URL` | **Pooled** Neon connection (runtime) | `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/db?sslmode=require` |
+| `DATABASE_URL_UNPOOLED` | **Direct** Neon connection (migrations) | `postgresql://user:pass@ep-xxx.region.aws.neon.tech/db?sslmode=require` |
+| `NEXTAUTH_URL` | Your Vercel deployment URL (no trailing slash) | `https://your-project.vercel.app` |
+| `NEXTAUTH_SECRET` | `openssl rand -base64 32` (same for all envs) | `abc123...` |
+| `ADMIN_EMAIL` | Only this email can access `/admin` | `you@example.com` |
+| `ADMIN_PASSWORD` | Optional: override default seed password | `YourSecurePass123!` |
+| `NEXT_PUBLIC_SITE_URL` | Same as `NEXTAUTH_URL` | `https://your-project.vercel.app` |
+
+#### 5. Redeploy
+After adding all variables, go to **Deployments** → click "..." on latest → **Redeploy**
+
+#### 6. Initialize Database (Production)
+Visit: `https://your-project.vercel.app/admin/appearance`
+Click **"Initialize Database"** button for one-click setup (runs migrations + seeds defaults)
+
+#### 7. First Login
+- **URL**: `https://your-project.vercel.app/admin/login`
+- **Email**: your `ADMIN_EMAIL`
+- **Password**: `Admin@123!ChangeMe` (or your `ADMIN_PASSWORD` if set)
+- **⚠️ IMMEDIATELY change password in Admin → Settings!**
 
 ---
 
@@ -192,14 +183,27 @@ src/
 | Command | Description |
 |---------|-------------|
 | `npm run dev` | Start dev server |
-| `npm run build` | Production build |
+| `npm run build` | Production build (works without DB access) |
 | `npm run start` | Start production server |
 | `npm run lint` | Run ESLint |
 | `npm run db:generate` | Generate Drizzle migrations |
-| `npm run db:push` | Push schema to DB |
+| `npm run db:push` | Push schema to DB (uses `DATABASE_URL_UNPOOLED`) |
 | `npm run db:migrate` | Run migrations |
 | `npm run db:studio` | Open Drizzle Studio |
 | `npm run db:seed` | Seed database with sample data |
+| `npm run db:init` | **One-command**: migrations + seed (uses both URLs) |
+
+---
+
+## 🗄 Database Connection Strategy
+
+| Operation | Connection Used | Environment Variable |
+|-----------|-----------------|---------------------|
+| **Runtime queries** (API routes, Server Actions, public pages) | **Pooled** (`-pooler` endpoint) | `DATABASE_URL` |
+| **Migrations** (`db:push`, `db:migrate`, `db:init`) | **Direct** (unpooled) | `DATABASE_URL_UNPOOLED` |
+| **Seeding** (`db:seed`, `db:init`) | Pooled (after migrations) | `DATABASE_URL` |
+
+**Why?** Vercel serverless functions have connection limits. Pooled connections prevent exhaustion. Direct connections are needed for DDL operations (migrations).
 
 ---
 
@@ -222,40 +226,71 @@ Admin → Appearance → Animations:
 - Duration & easing function
 - Reduced motion support
 
----
-
-## 🗄 Database Schema
-
-Key tables:
-- `users` — Admin accounts
-- `site_settings` — Global configuration (single row)
-- `projects` — Portfolio projects
-- `experiences` — Work experience
-- `educations` — Education records
-- `skills` — Skill categories
-- `achievements` — Certifications/awards
-- `contact_messages` — Form submissions
+### Hero Section (Askane-Style)
+Admin → Appearance → **Hero** tab:
+- Eyebrow badge + pulsing status dot
+- Mixed-typography headline (geometric sans + italic serif)
+- Centerpiece visual (3D/image/fallback)
+- Subcopy value prop + dual CTAs
+- Marquee tech strip
 
 ---
 
-## 🚀 Deployment
+## 📁 Project Structure
 
-### Vercel (Recommended)
-1. Push to GitHub
-2. Import in Vercel
-3. Add environment variables
-4. Deploy
-
-### Database
-Use **NeonDB** (serverless Postgres) for zero-config scaling.
-
-### Environment Variables (Production)
-```env
-DATABASE_URL=postgresql://...
-NEXTAUTH_URL=https://yourdomain.com
-NEXTAUTH_SECRET=production-secret
-ADMIN_EMAIL=admin@yourdomain.com
-NEXT_PUBLIC_SITE_URL=https://yourdomain.com
+```
+src/
+├── app/
+│   ├── api/
+│   │   ├── admin/           # Admin API routes (protected)
+│   │   │   ├── projects/
+│   │   │   ├── experiences/
+│   │   │   ├── educations/
+│   │   │   ├── skills/
+│   │   │   ├── achievements/
+│   │   │   ├── messages/
+│   │   │   ├── settings/
+│   │   │   └── database/    # init/reset endpoints
+│   │   ├── auth/            # NextAuth configuration
+│   │   ├── public/          # Public API routes (cached)
+│   │   └── settings/        # Public settings endpoint
+│   ├── admin/               # Admin dashboard pages
+│   │   ├── appearance/      # Theme customization + DB init
+│   │   ├── projects/
+│   │   ├── experience/
+│   │   ├── education/
+│   │   ├── skills/
+│   │   ├── achievements/
+│   │   ├── messages/
+│   │   ├── settings/
+│   │   └── login/
+│   ├── page.tsx             # Public portfolio homepage
+│   ├── layout.tsx           # Root layout with ThemeProvider
+│   └── globals.css          # Global styles & CSS variables
+├── components/
+│   ├── dynamic/             # Dynamic portfolio sections
+│   │   ├── EditorialHero.tsx
+│   │   ├── TechMarquee.tsx
+│   │   ├── ProjectShowcase.tsx
+│   │   ├── Experience.tsx
+│   │   ├── Education.tsx
+│   │   ├── Skills.tsx
+│   │   ├── Achievements.tsx
+│   │   ├── Contact.tsx
+│   │   └── Footer.tsx
+│   ├── ui/                  # Shadcn/UI + custom components
+│   ├── 3d/                  # Three.js components
+│   └── ThemeProvider.tsx    # Client-side theme sync
+├── db/
+│   ├── index.ts             # Drizzle client (dual pooled/unpooled)
+│   └── schema.ts            # Database schema
+├── actions/
+│   └── index.ts             # Server Actions (CRUD + cache invalidation)
+├── hooks/
+│   └── useGsap.ts           # GSAP + ScrollTrigger hooks
+├── lib/
+│   └── utils.ts             # Utility functions
+└── middleware.ts            # Auth protection middleware
 ```
 
 ---
@@ -267,6 +302,7 @@ NEXT_PUBLIC_SITE_URL=https://yourdomain.com
 - JWT sessions (7-day expiry)
 - Middleware protects all `/admin/*` routes
 - CSRF protection via NextAuth
+- `.env*` and `.neon` files gitignored
 
 ---
 
@@ -282,7 +318,9 @@ MIT License — feel free to use for your own portfolio!
 - **Drizzle ORM** — Type-safe database
 - **Tailwind CSS** — Utility-first styling
 - **Framer Motion** — Animations
+- **GSAP + Lenis** — Scroll animations
 - **NextAuth.js** — Authentication
 - **Shadcn/UI** — Component library
 - **Lucide React** — Icons
 - **Three.js / React Three Fiber** — 3D graphics
+- **NeonDB** — Serverless Postgres

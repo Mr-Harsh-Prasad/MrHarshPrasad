@@ -1,7 +1,10 @@
-import { db } from '@/db';
+import { requireDb } from '@/db';
 import { siteSettings } from '@/db/schema';
 import { NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
+
+// Get database instance (throws if not configured)
+const db = requireDb();
 
 // Cached version for public consumption
 const getSettingsCached = unstable_cache(

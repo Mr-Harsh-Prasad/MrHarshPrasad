@@ -1,10 +1,13 @@
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
-import { db } from '@/db';
+import { requireDb } from '@/db';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+
+// Get database instance (throws if not configured)
+const db = requireDb();
 
 interface AuthUser {
   id: string;

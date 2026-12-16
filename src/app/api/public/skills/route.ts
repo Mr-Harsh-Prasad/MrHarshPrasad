@@ -1,8 +1,10 @@
-import { db } from '@/db';
+import { requireDb } from '@/db';
 import { skills } from '@/db/schema';
 import { eq, asc } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
+
+const db = requireDb();
 
 const getSkillsCached = unstable_cache(
   async () => {

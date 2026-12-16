@@ -1,9 +1,11 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { db } from '@/db';
+import { requireDb } from '@/db';
 import { projects, siteSettings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import ProjectDetail from '@/components/dynamic/ProjectDetail';
+
+const db = requireDb();
 
 interface PageProps {
   params: Promise<{ slug: string }>;

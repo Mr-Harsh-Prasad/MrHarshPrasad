@@ -5,10 +5,12 @@
  * This script ensures the database schema exists and creates default data.
  * It can be run:
  * - Manually: `npx tsx scripts/init-db.ts`
- * - Automatically via postinstall or build script
  * - Via admin "Initialize Database" button
  * 
  * It's idempotent - safe to run multiple times.
+ * 
+ * NOTE: This script should NOT run during Vercel build.
+ * It's intended for manual execution or admin-triggered initialization.
  */
 
 import * as dotenv from 'dotenv';
@@ -27,7 +29,9 @@ async function initDatabase() {
   // Use unpooled connection for migrations
   const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!url) {
-    throw new Error('DATABASE_URL or DATABASE_URL_UNPOOLED must be set');
+    console.error('❌ DATABASE_URL or DATABASE_URL_UNPOOLED must be set');
+    console.error('   Set these in your .env.local or Vercel Environment Variables');
+    process.exit(1);
   }
 
   const sql = neon(url, { fetchOptions: { cache: 'no-store' } });

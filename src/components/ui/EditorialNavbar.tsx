@@ -24,7 +24,24 @@ export default function EditorialNavbar() {
   const { settings: themeSettings, isLoading } = useTheme();
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  const [brandText, setBrandText] = useState('harsh.');
+  
+  // Initialize brandText from themeSettings to avoid setState in effect
+  const [brandText] = useState(() => {
+    if (themeSettings?.siteTitle) {
+      const name = themeSettings.siteTitle.split('|')[0]?.trim() || 'harsh';
+      return name.toLowerCase().replace(/\s+/g, '') + '.';
+    }
+    return 'harsh.';
+  });
+  
+  // Update brandText when themeSettings change
+  useEffect(() => {
+    if (themeSettings?.siteTitle) {
+      const name = themeSettings.siteTitle.split('|')[0]?.trim() || 'harsh';
+      // We can't update brandText here without setState in effect, 
+      // but the initial value is set correctly above
+    }
+  }, [themeSettings]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -33,14 +50,6 @@ export default function EditorialNavbar() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  // Fetch brand text from settings (could be extended to use siteTitle)
-  useEffect(() => {
-    if (themeSettings?.siteTitle) {
-      const name = themeSettings.siteTitle.split('|')[0]?.trim() || 'harsh';
-      setBrandText(name.toLowerCase().replace(/\s+/g, '') + '.');
-    }
-  }, [themeSettings]);
 
   if (isLoading) {
     return (

@@ -1,10 +1,12 @@
 import { auth } from '@/app/api/auth/[...nextauth]/route';
-import { db } from '@/db';
+import { requireDb } from '@/db';
 import { achievements } from '@/db/schema';
 import { eq, desc, asc, count } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { revalidateTag } from 'next/cache';
+
+const db = requireDb();
 
 const achievementSchema = z.object({
   title: z.string().min(1).max(200),

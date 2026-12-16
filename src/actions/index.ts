@@ -1,11 +1,14 @@
 'use server';
 
-import { db } from '@/db';
+import { requireDb } from '@/db';
 import { siteSettings, projects, experiences, educations, skills, achievements, users, contactMessages } from '@/db/schema';
 import { eq, desc, asc, and, ilike, or } from 'drizzle-orm';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+
+// Get database instance (throws if not configured)
+const db = requireDb();
 
 // Cache tags for granular invalidation
 const CACHE_TAG_ALL = 'portfolio-data';

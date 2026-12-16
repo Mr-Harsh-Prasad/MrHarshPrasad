@@ -1,8 +1,10 @@
-import { db } from '@/db';
+import { requireDb } from '@/db';
 import { contactMessages, siteSettings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
+
+const db = requireDb();
 
 const getContactInfoCached = unstable_cache(
   async () => {

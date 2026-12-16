@@ -1,5 +1,6 @@
-import DynamicHero from '@/components/dynamic/Hero';
-import DynamicProjects from '@/components/dynamic/Projects';
+import EditorialHero from '@/components/dynamic/EditorialHero';
+import TechMarquee from '@/components/dynamic/TechMarquee';
+import ProjectShowcase from '@/components/dynamic/ProjectShowcase';
 import DynamicExperience from '@/components/dynamic/Experience';
 import DynamicEducation from '@/components/dynamic/Education';
 import DynamicSkills from '@/components/dynamic/Skills';
@@ -11,9 +12,11 @@ import GlowingSeparator from '@/components/ui/GlowingSeparator';
 export default function Home() {
   return (
     <main className="relative bg-black text-white">
-      {/* Hero Section */}
-      <DynamicHero />
-      <GlowingSeparator />
+      {/* Askane-Style Editorial Hero */}
+      <EditorialHero />
+
+      {/* Tech Marquee Strip */}
+      <TechMarquee />
 
       {/* Education Section */}
       <DynamicEducation />
@@ -27,8 +30,8 @@ export default function Home() {
       <DynamicSkills />
       <GlowingSeparator />
 
-      {/* Projects Section */}
-      <DynamicProjects />
+      {/* Projects Section - Hover Lens Showcase */}
+      <ProjectShowcase />
       <GlowingSeparator />
 
       {/* Professional Experience Section */}

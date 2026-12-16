@@ -3,7 +3,7 @@ import { Inter, Space_Mono } from 'next/font/google';
 import './globals.css';
 import CustomCursor from '@/components/ui/CustomCursor';
 import SmoothScroll from '@/components/ui/SmoothScroll';
-import Navbar from '@/components/ui/Navbar';
+import EditorialNavbar from '@/components/ui/EditorialNavbar';
 import { ThemeProvider } from '@/components/ThemeProvider';
 
 // Body font
@@ -68,7 +68,7 @@ export default function RootLayout({
         <CustomCursor />
 
         {/* Navigation */}
-        <Navbar />
+        <EditorialNavbar />
 
         {/* Smooth scroll wrapper with ThemeProvider */}
         <SmoothScroll>

@@ -14,6 +14,28 @@ interface ThemeSettings {
   animationDuration: string;
   animationEasing: string;
   reducedMotion: boolean;
+  // New Askane-style hero fields
+  heroEyebrowText: string;
+  heroEyebrowDotColor: string;
+  heroHeadlineLine1: string;
+  heroHeadlineHighlight1: string;
+  heroHeadlineLine2: string;
+  heroHeadlineHighlight2: string;
+  heroCenterpieceUrl: string;
+  heroCenterpieceType: string;
+  heroCenterpieceAlt: string;
+  heroSubcopyLine1: string;
+  heroSubcopyLine2: string;
+  heroCtaText: string;
+  heroCtaLink: string;
+  heroSecondaryCtaText: string;
+  heroSecondaryCtaLink: string;
+  // Marquee
+  marqueeItems: string[];
+  // Site metadata
+  siteTitle: string;
+  siteDescription: string;
+  siteUrl: string;
 }
 
 const defaultSettings: ThemeSettings = {
@@ -28,6 +50,28 @@ const defaultSettings: ThemeSettings = {
   animationDuration: '0.6s',
   animationEasing: 'cubic-bezier(0.16, 1, 0.3, 1)',
   reducedMotion: false,
+  heroEyebrowText: 'Full-Stack Engineer & Creative Developer',
+  heroEyebrowDotColor: '#ccff00',
+  heroHeadlineLine1: 'Engineered by',
+  heroHeadlineHighlight1: 'logic',
+  heroHeadlineLine2: 'Crafted for',
+  heroHeadlineHighlight2: 'humans',
+  heroCenterpieceUrl: '',
+  heroCenterpieceType: 'auto',
+  heroCenterpieceAlt: 'Interactive centerpiece',
+  heroSubcopyLine1: 'Building performant, accessible web experiences',
+  heroSubcopyLine2: 'with modern tech & thoughtful design',
+  heroCtaText: 'View Projects',
+  heroCtaLink: '#projects',
+  heroSecondaryCtaText: 'Get in Touch',
+  heroSecondaryCtaLink: '#contact',
+  marqueeItems: [
+    'Java', 'Spring Boot', 'Next.js', 'PostgreSQL', 'GSAP', 'TypeScript',
+    'React', 'Tailwind CSS', 'Docker', 'AWS', 'Neon', 'Vercel'
+  ],
+  siteTitle: 'Portfolio',
+  siteDescription: 'Personal portfolio',
+  siteUrl: 'https://your-domain.com',
 };
 
 const ThemeContext = createContext<{
@@ -91,6 +135,28 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           animationDuration: data.data.animationDuration || defaultSettings.animationDuration,
           animationEasing: data.data.animationEasing || defaultSettings.animationEasing,
           reducedMotion: data.data.reducedMotion ?? defaultSettings.reducedMotion,
+          // New Askane-style hero fields
+          heroEyebrowText: data.data.heroEyebrowText || defaultSettings.heroEyebrowText,
+          heroEyebrowDotColor: data.data.heroEyebrowDotColor || defaultSettings.heroEyebrowDotColor,
+          heroHeadlineLine1: data.data.heroHeadlineLine1 || defaultSettings.heroHeadlineLine1,
+          heroHeadlineHighlight1: data.data.heroHeadlineHighlight1 || defaultSettings.heroHeadlineHighlight1,
+          heroHeadlineLine2: data.data.heroHeadlineLine2 || defaultSettings.heroHeadlineLine2,
+          heroHeadlineHighlight2: data.data.heroHeadlineHighlight2 || defaultSettings.heroHeadlineHighlight2,
+          heroCenterpieceUrl: data.data.heroCenterpieceUrl || defaultSettings.heroCenterpieceUrl,
+          heroCenterpieceType: data.data.heroCenterpieceType || defaultSettings.heroCenterpieceType,
+          heroCenterpieceAlt: data.data.heroCenterpieceAlt || defaultSettings.heroCenterpieceAlt,
+          heroSubcopyLine1: data.data.heroSubcopyLine1 || defaultSettings.heroSubcopyLine1,
+          heroSubcopyLine2: data.data.heroSubcopyLine2 || defaultSettings.heroSubcopyLine2,
+          heroCtaText: data.data.heroCtaText || defaultSettings.heroCtaText,
+          heroCtaLink: data.data.heroCtaLink || defaultSettings.heroCtaLink,
+          heroSecondaryCtaText: data.data.heroSecondaryCtaText || defaultSettings.heroSecondaryCtaText,
+          heroSecondaryCtaLink: data.data.heroSecondaryCtaLink || defaultSettings.heroSecondaryCtaLink,
+          // Marquee
+          marqueeItems: data.data.marqueeItems || defaultSettings.marqueeItems,
+          // Site metadata
+          siteTitle: data.data.siteTitle || defaultSettings.siteTitle,
+          siteDescription: data.data.siteDescription || defaultSettings.siteDescription,
+          siteUrl: data.data.siteUrl || defaultSettings.siteUrl,
         };
         setSettings(newSettings);
         applySettings(newSettings);
