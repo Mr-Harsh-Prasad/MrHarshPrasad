@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, ExternalLink } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ChevronRight } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 
 interface NavLink {
@@ -24,24 +24,9 @@ export default function EditorialNavbar() {
   const { settings: themeSettings, isLoading } = useTheme();
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  
-  // Initialize brandText from themeSettings to avoid setState in effect
-  const [brandText] = useState(() => {
-    if (themeSettings?.siteTitle) {
-      const name = themeSettings.siteTitle.split('|')[0]?.trim() || 'harsh';
-      return name.toLowerCase().replace(/\s+/g, '') + '.';
-    }
-    return 'harsh.';
-  });
-  
-  // Update brandText when themeSettings change
-  useEffect(() => {
-    if (themeSettings?.siteTitle) {
-      const name = themeSettings.siteTitle.split('|')[0]?.trim() || 'harsh';
-      // We can't update brandText here without setState in effect, 
-      // but the initial value is set correctly above
-    }
-  }, [themeSettings]);
+
+  const brandName = themeSettings?.siteTitle?.split('|')[0]?.trim() || 'harsh';
+  const brandText = `${brandName.toLowerCase().replace(/\s+/g, '')}.`;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -51,6 +36,10 @@ export default function EditorialNavbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  if (pathname?.startsWith('/admin')) {
+    return null;
+  }
+
   if (isLoading) {
     return (
       <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50" aria-hidden="true">
@@ -58,6 +47,8 @@ export default function EditorialNavbar() {
       </nav>
     );
   }
+
+  const resolveHref = (href: string) => (href.startsWith('#') && pathname !== '/' ? `/${href}` : href);
 
   return (
     <nav className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 transition-all duration-500 ease-out ${
@@ -85,7 +76,7 @@ export default function EditorialNavbar() {
           {navLinks.map((link) => (
             <Link
               key={link.href}
-              href={link.href}
+              href={resolveHref(link.href)}
               className={`relative px-4 py-2 text-sm font-medium transition-all duration-300 rounded-full ${
                 pathname === link.href || pathname.startsWith(link.href + '/')
                   ? 'text-white bg-white/10'
@@ -99,11 +90,11 @@ export default function EditorialNavbar() {
 
         {/* Right: Primary CTA */}
         <Link
-          href={themeSettings?.heroCtaLink || '#contact'}
-          className="hidden lg:flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-black rounded-full transition-all duration-300 group"
+          href={resolveHref(themeSettings?.heroCtaLink || '#contact')}
+          className="btn-3d hidden lg:flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-black rounded-full group"
           style={{ backgroundColor: 'var(--accent-primary)', color: '#030303' }}
         >
-          {themeSettings?.heroCtaText || 'Let&apos;s Talk'}
+          {themeSettings?.heroCtaText || "Let's Talk"}
           <motion.span
             className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/20 group-hover:bg-white/30 transition-colors"
             animate={{ rotate: [0, 45], x: [0, 2], y: [0, -2] }}

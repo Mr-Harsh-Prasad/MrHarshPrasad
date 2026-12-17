@@ -18,6 +18,7 @@ export default function CustomCursor() {
   const cursorGlowRef = useRef<HTMLDivElement>(null);
   const [isHovering, setIsHovering] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
+  const [isInHero, setIsInHero] = useState(false);
 
   useEffect(() => {
     const cursor = cursorRef.current;
@@ -36,6 +37,10 @@ export default function CustomCursor() {
 
     // Mouse move handler with GSAP for smooth movement
     const onMouseMove = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inHero = Boolean(target?.closest('#hero'));
+      setIsInHero((prev) => (prev === inHero ? prev : inHero));
+
       // Move outer cursor with slight delay for trailing effect
       gsap.to(cursor, {
         x: e.clientX - 20,
@@ -130,6 +135,8 @@ export default function CustomCursor() {
     }
   }, [isHovering]);
 
+  const hidden = isHidden || isInHero;
+
   return (
     <>
       {/* Background radial glow */}
@@ -137,7 +144,7 @@ export default function CustomCursor() {
         ref={cursorGlowRef}
         className="fixed top-0 left-0 w-[300px] h-[300px] rounded-full bg-accent-primary blur-[80px] pointer-events-none z-[9997]"
         style={{
-          opacity: isHidden ? 0 : 0.15,
+          opacity: hidden ? 0 : 0.15,
           transition: 'opacity 0.3s ease',
         }}
       />
@@ -146,7 +153,7 @@ export default function CustomCursor() {
         ref={cursorRef}
         className="fixed top-0 left-0 w-10 h-10 rounded-full border-2 border-accent-primary pointer-events-none z-[9999] mix-blend-difference"
         style={{
-          opacity: isHidden ? 0 : 0.5,
+          opacity: hidden ? 0 : 0.5,
           transition: 'opacity 0.3s ease',
         }}
       />
@@ -155,7 +162,7 @@ export default function CustomCursor() {
         ref={cursorDotRef}
         className="fixed top-0 left-0 w-2 h-2 rounded-full bg-white pointer-events-none z-[9999] mix-blend-difference"
         style={{
-          opacity: isHidden ? 0 : 1,
+          opacity: hidden ? 0 : 1,
           transition: 'opacity 0.3s ease',
         }}
       />

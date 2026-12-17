@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Calendar, Award, MapPin, BookOpen } from 'lucide-react';
+import TiltCard3D from '@/components/ui/TiltCard3D';
 
 interface Education {
   id: string;
@@ -100,7 +101,7 @@ export default function Education() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Education</span>
-          <h2 className="section-title gradient-text">Academic Background</h2>
+          <h2 className="section-title gradient-text depth-text">Academic Background</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             Formal education and continuous learning that built my technical foundation.
           </p>
@@ -117,8 +118,8 @@ export default function Education() {
             <motion.article
               key={edu.id}
               variants={itemVariants}
-              className="shiny-card"
             >
+              <TiltCard3D maxTilt={4} className="shiny-card p-6 lg:p-8">
               <div className="flex flex-col lg:flex-row gap-6">
                 {edu.institutionLogoUrl && (
                   <a href={edu.institutionUrl || '#'} target="_blank" rel="noopener noreferrer" className="w-20 h-20 lg:w-24 lg:h-24 rounded-xl overflow-hidden bg-white/5 border border-white/10 flex-shrink-0">
@@ -181,6 +182,7 @@ export default function Education() {
                   )}
                 </div>
               </div>
+              </TiltCard3D>
             </motion.article>
           ))}
         </motion.div>

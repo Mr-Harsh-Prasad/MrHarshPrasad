@@ -8,6 +8,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ExternalLink, GitBranch, Code2, ChevronRight } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
+import TiltCard3D from '@/components/ui/TiltCard3D';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -68,10 +69,11 @@ export default function ProjectShowcase() {
 
   // GSAP Scroll-triggered row reveals + hover lens
   useEffect(() => {
-    if (!listRef.current || prefersReducedMotion || projects.length === 0) return;
+    if (isLoading || !listRef.current || prefersReducedMotion || projects.length === 0) return;
 
     ctxRef.current = gsap.context(() => {
       const rows = rowRefs.current.filter(Boolean) as HTMLDivElement[];
+      if (rows.length === 0) return;
       
       // Staggered entrance animation
       gsap.fromTo(rows,
@@ -110,9 +112,8 @@ export default function ProjectShowcase() {
 
     return () => {
       ctxRef.current?.revert();
-      ScrollTrigger.getAll().forEach(t => t.kill());
     };
-  }, [projects, prefersReducedMotion]);
+  }, [isLoading, projects, prefersReducedMotion]);
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (prefersReducedMotion) return;
@@ -167,7 +168,7 @@ export default function ProjectShowcase() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Projects</span>
-          <h2 className="section-title gradient-text">Selected Work</h2>
+          <h2 className="section-title gradient-text depth-text">Selected Work</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             A collection of projects showcasing various technologies and problem-solving approaches.
           </p>
@@ -250,7 +251,10 @@ export default function ProjectShowcase() {
                 />
 
                 {/* Row Content */}
-                <div className="relative grid grid-cols-[auto_1fr_auto] gap-6 lg:gap-8 items-center px-6 py-6 bg-white/5 border border-white/10 hover:border-white/20 transition-colors duration-300 rounded-xl">
+                <TiltCard3D
+                  maxTilt={3.5}
+                  className="relative grid grid-cols-[auto_1fr_auto] gap-6 lg:gap-8 items-center px-6 py-6 bg-white/5 border border-white/10 hover:border-white/20 rounded-xl"
+                >
                   {/* Left: Year & Featured Badge */}
                   <div className="flex flex-col items-start gap-2 lg:w-20 shrink-0">
                     {project.isFeatured && (
@@ -324,7 +328,7 @@ export default function ProjectShowcase() {
                       />
                     </motion.button>
                   </Link>
-                </div>
+                </TiltCard3D>
 
                 {/* Hairline Separator */}
                 <div className="absolute bottom-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
@@ -341,7 +345,7 @@ export default function ProjectShowcase() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="mt-12 text-center"
             >
-              <Link href="/projects" className="btn-secondary inline-flex items-center gap-2">
+              <Link href="/projects" className="btn-secondary btn-3d inline-flex items-center gap-2">
                 View All Projects
                 <Code2 className="w-4 h-4" />
               </Link>

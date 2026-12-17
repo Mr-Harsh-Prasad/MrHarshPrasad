@@ -1056,3 +1056,310 @@ p {
     letter-spacing: 0.2em;
   }
 }
+
+/* ======================================== */
+/*   HERO DUAL-LAYER OPTICAL LENS SYSTEM    */
+/* ======================================== */
+
+.hero-lens-section {
+  --mouse-x: 72%;
+  --mouse-y: 48%;
+  --lens-radius: 140px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-lens-section,
+  .hero-lens-section * {
+    cursor: none !important;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .hero-lens-section,
+  .hero-lens-section * {
+    cursor: auto;
+  }
+}
+
+/* Bottom Layer: blurred, high-contrast monochrome atmosphere */
+.hero-grainy-content {
+  filter: blur(3px) grayscale(0.86) contrast(1.2) brightness(0.86);
+  transform: scale(1.006);
+  transform-origin: center;
+  will-change: filter;
+}
+
+/* Dithered halftone dot-matrix pattern over bottom layer */
+.hero-dither-halftone {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.22) 0.75px, transparent 0.75px),
+    radial-gradient(rgba(0, 0, 0, 0.78) 0.85px, transparent 0.85px);
+  background-size: 4px 4px, 4px 4px;
+  background-position: 0 0, 2px 2px;
+  mix-blend-mode: overlay;
+  opacity: 0.78;
+}
+
+/* Heavy monochrome stipple-grain noise via SVG feTurbulence */
+.hero-stipple-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='stipple'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='0 0.15 0.85 1'/%3E%3CfeFuncG type='discrete' tableValues='0 0.15 0.85 1'/%3E%3CfeFuncB type='discrete' tableValues='0 0.15 0.85 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23stipple)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+  mix-blend-mode: soft-light;
+  opacity: 0.42;
+}
+
+/* Top Layer: 100% sharp, crisp, full-color optical lens reveal */
+.hero-clear-lens-layer {
+  clip-path: circle(var(--lens-radius, 140px) at var(--mouse-x, 72%) var(--mouse-y, 48%));
+  -webkit-clip-path: circle(var(--lens-radius, 140px) at var(--mouse-x, 72%) var(--mouse-y, 48%));
+  filter: contrast(1.08) brightness(1.06) saturate(1.12);
+  will-change: clip-path;
+}
+
+/* Glowing circular optical lens ring */
+.hero-lens-ring {
+  left: var(--mouse-x, 72%);
+  top: var(--mouse-y, 48%);
+  width: calc(var(--lens-radius, 140px) * 2);
+  height: calc(var(--lens-radius, 140px) * 2);
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 0 28px rgba(255, 255, 255, 0.08),
+    inset 1.5px 1.5px 0 rgba(196, 255, 0, 0.28),
+    inset -1.5px -1.5px 0 rgba(0, 255, 204, 0.2),
+    0 0 36px rgba(196, 255, 0, 0.14),
+    0 0 1px rgba(255, 255, 255, 0.35);
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(196, 255, 0, 0.025) 36%,
+    rgba(0, 0, 0, 0) 68%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  will-change: left, top, width, height;
+}
+
+.hero-lens-ring::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 215deg,
+    rgba(255, 255, 255, 0.45) 0deg,
+    rgba(196, 255, 0, 0.35) 35deg,
+    transparent 95deg,
+    transparent 215deg,
+    rgba(0, 255, 204, 0.22) 265deg,
+    transparent 330deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  padding: 1px;
+  pointer-events: none;
+}
+
+/* ======================================== */
+/*   WHOLE-PAGE 3D UI DEPTH SYSTEM          */
+/* ======================================== */
+
+/* 3D Text: layered extruded depth for headings */
+.depth-text {
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 0 rgba(0, 0, 0, 0.85),
+    0 4px 0 rgba(0, 0, 0, 0.65),
+    0 10px 26px rgba(0, 0, 0, 0.8);
+}
+
+/* Preserve gradient-clipped text fill while lifting it off the dark canvas */
+.gradient-text.depth-text,
+.depth-text-gradient {
+  text-shadow: none;
+  filter:
+    drop-shadow(0 2px 0 rgba(0, 0, 0, 0.9))
+    drop-shadow(0 8px 20px rgba(0, 0, 0, 0.8))
+    drop-shadow(0 0 18px rgba(196, 255, 0, 0.14));
+}
+
+/* 3D Tactile Buttons: bottom bevel, specular sheen, lift & press-down */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transform: translateY(0);
+  box-shadow:
+    0 4px 0 rgba(0, 0, 0, 0.65),
+    0 10px 24px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition:
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.btn-3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 76%
+  );
+  transform: translateX(-125%);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-3d:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 0 rgba(0, 0, 0, 0.7),
+    0 16px 32px rgba(0, 0, 0, 0.6),
+    0 0 28px rgba(196, 255, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.btn-3d:hover::after {
+  transform: translateX(125%);
+}
+
+.btn-3d:active {
+  transform: translateY(1px);
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.7),
+    0 4px 12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* 3D Cards & Badges: CSS-variable driven perspective tilt + layered elevation */
+.card-3d {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --glow-x: 50%;
+  --glow-y: 50%;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1000px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateZ(0);
+  box-shadow:
+    0 14px 34px -14px rgba(0, 0, 0, 0.8),
+    0 3px 8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition:
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+  will-change: transform;
+}
+
+.card-3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--glow-x) var(--glow-y),
+    rgba(196, 255, 0, 0.08) 0%,
+    rgba(255, 255, 255, 0.03) 32%,
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.card-3d:hover {
+  box-shadow:
+    0 22px 48px -14px rgba(0, 0, 0, 0.88),
+    0 0 28px rgba(196, 255, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.card-3d:hover::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-3d,
+  .btn-3d {
+    transform: none !important;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .btn-3d::after,
+  .card-3d::after {
+    display: none;
+  }
+}
+
+/* ======================================== */
+/*   MINIMAL SAKURA PETALS ANIMATION        */
+/* ======================================== */
+
+.sakura-petal-track {
+  position: fixed;
+  top: -8vh;
+  will-change: transform;
+  animation-name: sakura-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.sakura-petal-sway {
+  will-change: transform;
+  animation-name: sakura-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.sakura-petal-tumble {
+  display: block;
+  will-change: transform;
+  animation-name: sakura-tumble;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes sakura-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 112vh, 0);
+  }
+}
+
+@keyframes sakura-sway {
+  0% {
+    transform: translate3d(calc(var(--sway-x, 32px) * -0.5), 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--sway-x, 32px) * 0.5), 0, 0);
+  }
+}
+
+@keyframes sakura-tumble {
+  0% {
+    transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+  }
+  50% {
+    transform: rotateX(140deg) rotateY(180deg) rotateZ(95deg);
+  }
+  100% {
+    transform: rotateX(360deg) rotateY(360deg) rotateZ(210deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sakura-layer {
+    display: none;
+  }
+}

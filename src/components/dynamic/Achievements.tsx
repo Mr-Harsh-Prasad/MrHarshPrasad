@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Award, Calendar, ExternalLink, Copy } from 'lucide-react';
+import TiltCard3D from '@/components/ui/TiltCard3D';
 
 interface Achievement {
   id: string;
@@ -96,7 +97,7 @@ export default function Achievements() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Achievements</span>
-          <h2 className="section-title gradient-text">Certifications & Awards</h2>
+          <h2 className="section-title gradient-text depth-text">Certifications & Awards</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             Professional certifications and recognitions that validate my expertise.
           </p>
@@ -113,8 +114,8 @@ export default function Achievements() {
             <motion.article
               key={ach.id}
               variants={itemVariants}
-              className="shiny-card relative overflow-hidden p-6"
             >
+              <TiltCard3D className="shiny-card relative overflow-hidden p-6 h-full">
               <div className="flex gap-6">
                 {/* Certificate Image */}
                 {ach.imageUrl && (
@@ -170,7 +171,7 @@ export default function Achievements() {
                           href={ach.credentialUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 text-sm bg-white/5 border border-white/10 rounded-lg text-gray-400 hover:border-lime-400/50 hover:text-lime-400 transition-colors"
+                          className="btn-3d flex items-center gap-2 px-4 py-2 text-sm bg-white/5 border border-white/10 rounded-lg text-gray-400 hover:border-lime-400/50 hover:text-lime-400 transition-colors"
                         >
                           <ExternalLink className="w-4 h-4" />
                           Verify Credential
@@ -178,7 +179,7 @@ export default function Achievements() {
                       )}
                       {ach.credentialId && (
                         <button
-                          className="flex items-center gap-2 px-4 py-2 text-sm bg-white/5 border border-white/10 rounded-lg text-gray-400 hover:border-lime-400/50 hover:text-lime-400 transition-colors"
+                          className="btn-3d flex items-center gap-2 px-4 py-2 text-sm bg-white/5 border border-white/10 rounded-lg text-gray-400 hover:border-lime-400/50 hover:text-lime-400 transition-colors"
                           onClick={() => navigator.clipboard.writeText(ach.credentialId!)}
                         >
                           <Copy className="w-4 h-4" />
@@ -189,6 +190,7 @@ export default function Achievements() {
                   )}
                 </div>
               </div>
+              </TiltCard3D>
             </motion.article>
           ))}
         </motion.div>

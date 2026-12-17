@@ -4,6 +4,7 @@ import './globals.css';
 import CustomCursor from '@/components/ui/CustomCursor';
 import SmoothScroll from '@/components/ui/SmoothScroll';
 import EditorialNavbar from '@/components/ui/EditorialNavbar';
+import SakuraPetals from '@/components/ui/SakuraPetals';
 import { ThemeProvider } from '@/components/ThemeProvider';
 
 // Body font
@@ -67,14 +68,17 @@ export default function RootLayout({
         {/* Custom cursor (hidden on touch devices) */}
         <CustomCursor />
 
-        {/* Navigation */}
-        <EditorialNavbar />
-
         {/* Smooth scroll wrapper with ThemeProvider */}
         <SmoothScroll>
           <ThemeProvider>
+            {/* Navigation */}
+            <EditorialNavbar />
+
             {/* Noise texture overlay for premium feel */}
             <div className="noise-overlay" />
+
+            {/* Subtle full-page cherry blossom petals */}
+            <SakuraPetals />
 
             {/* Main content */}
             {children}

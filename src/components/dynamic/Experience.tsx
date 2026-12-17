@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Calendar, MapPin, CheckCircle } from 'lucide-react';
+import TiltCard3D from '@/components/ui/TiltCard3D';
 
 interface Experience {
   id: string;
@@ -96,7 +97,7 @@ export default function Experience() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Experience</span>
-          <h2 className="section-title gradient-text">Professional Journey</h2>
+          <h2 className="section-title gradient-text depth-text">Professional Journey</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             Companies and roles that have shaped my career in software engineering.
           </p>
@@ -113,8 +114,8 @@ export default function Experience() {
             <motion.article
               key={exp.id}
               variants={itemVariants}
-              className="shiny-card relative p-6 lg:p-8"
             >
+              <TiltCard3D maxTilt={4} className="shiny-card relative p-6 lg:p-8">
               {/* Timeline Dot */}
               <div className="absolute left-0 top-8 w-4 h-4 rounded-full bg-lime-400 border-4 border-black z-10" />
               <div className="absolute left-2 top-12 bottom-0 w-0.5 bg-white/10" style={{ display: index === experiences.length - 1 ? 'none' : 'block' }} />
@@ -193,6 +194,7 @@ export default function Experience() {
                   </div>
                 )}
               </div>
+              </TiltCard3D>
             </motion.article>
           ))}
         </motion.div>

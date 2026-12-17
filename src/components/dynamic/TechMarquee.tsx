@@ -30,13 +30,21 @@ export default function TechMarquee() {
   const marqueeRef = useRef<HTMLDivElement>(null);
   const ctxRef = useRef<gsap.Context | null>(null);
 
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
   // GSAP Infinite Marquee
   useEffect(() => {
-    if (!marqueeRef.current || prefersReducedMotion || items.length === 0) return;
+    if (isLoading || !marqueeRef.current || prefersReducedMotion || items.length === 0) return;
 
     const track = marqueeRef.current.querySelector('.marquee-track') as HTMLElement;
     if (!track) return;
 
+    const clones: Node[] = [];
     ctxRef.current = gsap.context(() => {
       // Duplicate items for seamless loop
       const itemElements = track.querySelectorAll('.marquee-item');
@@ -45,24 +53,34 @@ export default function TechMarquee() {
       const totalWidth = (itemWidth + gap) * items.length;
 
       // Clone items for seamless loop
-      const clones = Array.from(itemElements).map(el => el.cloneNode(true));
-      clones.forEach(clone => track.appendChild(clone));
-
-      gsap.to(track, {
-        x: -totalWidth,
-        duration: items.length * 1.5,
-        ease: 'none',
-        repeat: -1,
-        modifiers: {
-          x: gsap.utils.unitize(x => `${x % totalWidth}px`),
-        },
+      Array.from(itemElements).forEach(el => {
+        const clone = el.cloneNode(true);
+        track.appendChild(clone);
+        clones.push(clone);
       });
+
+      if (totalWidth > 0) {
+        gsap.to(track, {
+          x: -totalWidth,
+          duration: items.length * 1.5,
+          ease: 'none',
+          repeat: -1,
+          modifiers: {
+            x: gsap.utils.unitize(x => `${x % totalWidth}px`),
+          },
+        });
+      }
     }, marqueeRef);
 
     return () => {
       ctxRef.current?.revert();
+      clones.forEach(clone => {
+        if (clone.parentNode === track) {
+          track.removeChild(clone);
+        }
+      });
     };
-  }, [items, prefersReducedMotion]);
+  }, [isLoading, items, prefersReducedMotion]);
 
   if (isLoading || items.length === 0) {
     return (
@@ -83,7 +101,7 @@ export default function TechMarquee() {
 
   return (
     <div 
-      className="w-full overflow-hidden bg-gradient-to-b from-black via-black/80 to-black border-y border-white/10 py-6"
+      className="relative w-full overflow-hidden bg-gradient-to-b from-black via-black/80 to-black border-y border-white/10 py-6"
       role="img" 
       aria-label="Technology stack and ecosystem"
     >

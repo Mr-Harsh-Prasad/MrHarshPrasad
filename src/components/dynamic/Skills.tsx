@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Code2, Terminal, Database, Cloud, Globe, Shield, Wrench, Zap } from 'lucide-react';
+import TiltCard3D from '@/components/ui/TiltCard3D';
 
 interface Skill {
   id: string;
@@ -95,7 +96,7 @@ export default function Skills() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Skills</span>
-          <h2 className="section-title gradient-text">Technical Stack</h2>
+          <h2 className="section-title gradient-text depth-text">Technical Stack</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             Technologies and tools I work with to build modern web applications.
           </p>
@@ -114,33 +115,36 @@ export default function Skills() {
               <motion.article
                 key={skill.id}
                 variants={itemVariants}
-                className="shiny-card p-6"
-                style={{ borderColor: skill.color ? `${skill.color}40` : 'transparent' }}
               >
-                <div className="flex items-center gap-4 mb-6">
-                  <div
-                    className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: skill.color ? `${skill.color}20` : 'rgba(204, 255, 0, 0.1)' }}
-                  >
-                    <Icon className="w-7 h-7" style={{ color: skill.color || '#ccff00' }} />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold">{skill.category}</h3>
-                    <p className="text-sm text-gray-400">{skill.skillList.length} technologies</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {skill.skillList.map((tech, i) => (
-                    <span
-                      key={i}
-                      className="px-3 py-1.5 text-sm bg-white/5 border border-white/10 rounded-lg text-gray-300 hover:border-lime-400/50 hover:text-lime-400 transition-all"
-                      style={{ borderColor: skill.color ? `${skill.color}40` : 'rgba(255,255,255,0.1)' }}
+                <TiltCard3D
+                  className="shiny-card p-6 h-full"
+                  style={{ borderColor: skill.color ? `${skill.color}40` : 'transparent' }}
+                >
+                  <div className="flex items-center gap-4 mb-6">
+                    <div
+                      className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0"
+                      style={{ backgroundColor: skill.color ? `${skill.color}20` : 'rgba(204, 255, 0, 0.1)' }}
                     >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
+                      <Icon className="w-7 h-7" style={{ color: skill.color || '#ccff00' }} />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold">{skill.category}</h3>
+                      <p className="text-sm text-gray-400">{skill.skillList.length} technologies</p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {skill.skillList.map((tech, i) => (
+                      <span
+                        key={i}
+                        className="px-3 py-1.5 text-sm bg-white/5 border border-white/10 rounded-lg text-gray-300 hover:border-lime-400/50 hover:text-lime-400 transition-all"
+                        style={{ borderColor: skill.color ? `${skill.color}40` : 'rgba(255,255,255,0.1)' }}
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </TiltCard3D>
               </motion.article>
             );
           })}

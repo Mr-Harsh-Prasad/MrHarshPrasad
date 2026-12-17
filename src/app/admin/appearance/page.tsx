@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
+import { useTheme } from '@/components/ThemeProvider';
 import { Loader2, Save, Palette, Type, Zap, ImageIcon, Link2, Globe, Database, RefreshCw, AlertTriangle, Circle, Sparkles, Wand2, List } from 'lucide-react';
 
 interface SiteSettings {
@@ -164,12 +165,13 @@ const easingOptions = [
 export default function AppearancePage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { refresh: refreshTheme } = useTheme();
   const [settings, setSettings] = useState<SiteSettings>(defaultSettings);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
-  const [activeTab, setActiveTab] = useState('colors');
+  const [activeTab, setActiveTab] = useState('hero');
 
   useEffect(() => {
     fetchSettings();
@@ -179,8 +181,15 @@ export default function AppearancePage() {
     try {
       const res = await fetch('/api/admin/settings');
       const data = await res.json();
-      if (data.success) {
-        setSettings(data.data);
+      if (data.success && data.data) {
+        const merged: SiteSettings = { ...defaultSettings };
+        for (const key of Object.keys(defaultSettings) as (keyof SiteSettings)[]) {
+          const val = data.data[key];
+          if (val !== null && val !== undefined) {
+            (merged as unknown as Record<string, unknown>)[key] = val;
+          }
+        }
+        setSettings(merged);
       }
     } catch (error) {
       console.error('Failed to fetch settings:', error);
@@ -200,10 +209,12 @@ export default function AppearancePage() {
     if (!hexColorRegex.test(s.themePrimaryColor)) return 'Primary color must be a valid hex color (e.g., #ccff00)';
     if (!hexColorRegex.test(s.themeSecondaryColor)) return 'Secondary color must be a valid hex color (e.g., #00ffcc)';
     if (!hexColorRegex.test(s.themeAccentColor)) return 'Accent color must be a valid hex color (e.g., #88ff00)';
+    if (s.heroEyebrowDotColor && !hexColorRegex.test(s.heroEyebrowDotColor)) return 'Status dot color must be a valid hex color (e.g., #ccff00)';
     
     // Validate URL lengths (varchar limits)
     const urlFields = [
       { key: 'heroImageUrl', label: 'Hero Image URL', max: 500 },
+      { key: 'heroCenterpieceUrl', label: 'Centerpiece Image URL', max: 500 },
       { key: 'siteUrl', label: 'Site URL', max: 200 },
       { key: 'githubUrl', label: 'GitHub URL', max: 200 },
       { key: 'linkedinUrl', label: 'LinkedIn URL', max: 200 },
@@ -230,6 +241,14 @@ export default function AppearancePage() {
       { key: 'heroCtaLink', label: 'Primary CTA Link', max: 100 },
       { key: 'heroSecondaryCtaText', label: 'Secondary CTA Text', max: 50 },
       { key: 'heroSecondaryCtaLink', label: 'Secondary CTA Link', max: 100 },
+      { key: 'heroEyebrowText', label: 'Eyebrow Badge Text', max: 150 },
+      { key: 'heroHeadlineLine1', label: 'Headline Line 1', max: 200 },
+      { key: 'heroHeadlineHighlight1', label: 'Headline Highlight 1', max: 100 },
+      { key: 'heroHeadlineLine2', label: 'Headline Line 2', max: 200 },
+      { key: 'heroHeadlineHighlight2', label: 'Headline Highlight 2', max: 100 },
+      { key: 'heroCenterpieceAlt', label: 'Centerpiece Alt Text', max: 200 },
+      { key: 'heroSubcopyLine1', label: 'Subcopy Line 1', max: 200 },
+      { key: 'heroSubcopyLine2', label: 'Subcopy Line 2', max: 200 },
       { key: 'siteTitle', label: 'Site Title', max: 100 },
       { key: 'email', label: 'Email', max: 100 },
       { key: 'footerText', label: 'Footer Text', max: 200 },
@@ -253,15 +272,14 @@ export default function AppearancePage() {
     
     setIsSaving(true);
     try {
-      console.log('Saving settings:', settings);
       const res = await fetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings),
       });
       const data = await res.json();
-      console.log('Save response:', data);
       if (data.success) {
+        await refreshTheme();
         toast({ title: 'Saved', description: 'Appearance settings updated successfully', variant: 'success' });
         router.refresh();
       } else {

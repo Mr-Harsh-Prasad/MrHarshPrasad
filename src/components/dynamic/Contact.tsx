@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import TiltCard3D from '@/components/ui/TiltCard3D';
 
 interface ContactInfo {
   email: string;
@@ -141,7 +142,7 @@ export default function Contact() {
           className="mb-16 lg:mb-20 text-center"
         >
           <span className="section-subtitle">Contact</span>
-          <h2 className="section-title gradient-text">Get In Touch</h2>
+          <h2 className="section-title gradient-text depth-text">Get In Touch</h2>
           <p className="text-gray-400 mt-4 max-w-2xl mx-auto">
             Have a project in mind or just want to say hello? I&apos;d love to hear from you.
           </p>
@@ -161,6 +162,7 @@ export default function Contact() {
             </p>
 
             <div className="space-y-4 mb-8">
+              <TiltCard3D maxTilt={5}>
               <a
                 href={`mailto:${contactInfo.email}`}
                 className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
@@ -173,8 +175,10 @@ export default function Contact() {
                   <p className="font-medium">{contactInfo.email}</p>
                 </div>
               </a>
+              </TiltCard3D>
 
               {contactInfo.githubUrl && (
+                <TiltCard3D maxTilt={5}>
                 <a
                   href={contactInfo.githubUrl}
                   target="_blank"
@@ -189,9 +193,11 @@ export default function Contact() {
                     <p className="font-medium">github.com/...</p>
                   </div>
                 </a>
+                </TiltCard3D>
               )}
 
               {contactInfo.linkedinUrl && (
+                <TiltCard3D maxTilt={5}>
                 <a
                   href={contactInfo.linkedinUrl}
                   target="_blank"
@@ -206,9 +212,11 @@ export default function Contact() {
                     <p className="font-medium">linkedin.com/in/...</p>
                   </div>
                 </a>
+                </TiltCard3D>
               )}
 
               {contactInfo.twitterUrl && (
+                <TiltCard3D maxTilt={5}>
                 <a
                   href={contactInfo.twitterUrl}
                   target="_blank"
@@ -223,6 +231,7 @@ export default function Contact() {
                     <p className="font-medium">@username</p>
                   </div>
                 </a>
+                </TiltCard3D>
               )}
             </div>
           </motion.div>
@@ -234,6 +243,7 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] as [number, number, number, number], delay: 0.2 }}
           >
+            <TiltCard3D maxTilt={3.5}>
             <form onSubmit={handleSubmit} className="shiny-card p-8">
               <h3 className="text-2xl font-bold mb-6">Send a Message</h3>
               
@@ -295,7 +305,7 @@ export default function Contact() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full gap-2 justify-center"
+                  className="btn-3d w-full gap-2 justify-center"
                 >
                   {isSubmitting ? (
                     <>
@@ -322,6 +332,7 @@ export default function Contact() {
                 )}
               </div>
             </form>
+            </TiltCard3D>
           </motion.div>
         </div>
       </div>
