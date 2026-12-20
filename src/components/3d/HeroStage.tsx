@@ -1,8 +1,22 @@
 'use client';
 
+/**
+ * HeroStage — "SCAN PORTRAIT"
+ *
+ * A volumetric point-cloud portrait: ~20k particles settle onto the surface of a
+ * human head-and-shoulders, lit from behind by a volumetric beam and floating
+ * above a perspective floor. The solid shell stays almost black so the points
+ * read like a live scan.
+ *
+ * The `.glb` mount is deliberately isolated: `modelUrl` comes from the admin
+ * (`heroCenterpieceUrl`). If it resolves, the loaded model replaces the scan
+ * portrait inside the same stage, with the same lights, floor and petals.
+ * Any failure silently falls back to the portrait.
+ */
+
 import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Float, useGLTF } from '@react-three/drei';
+import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import SakuraField from '@/components/3d/SakuraField';
 
@@ -16,490 +30,716 @@ interface HeroStageProps {
   accentColor?: string;
   secondaryColor?: string;
   reducedMotion?: boolean;
-  /** Optional .glb mount — if the file is missing the human bust fallback is used. */
+  /** Optional .glb mount — the admin's hero centerpiece. */
   modelUrl?: string;
   className?: string;
 }
 
-/* ------------------------------------------------------------------ */
-/*  GLB mount (admin-controlled heroCenterpieceUrl)                    */
-/* ------------------------------------------------------------------ */
+/* ───────────────────────────── utilities ───────────────────────────── */
 
-const modelProbeCache = new Map<string, Promise<boolean>>();
-
-function probeModel(url: string): Promise<boolean> {
-  if (typeof window === 'undefined' || !url) return Promise.resolve(false);
-  const cached = modelProbeCache.get(url);
-  if (cached) return cached;
-
-  const probe = fetch(url, { method: 'HEAD' })
-    .then((res) => {
-      if (!res.ok) return false;
-      const type = res.headers.get('content-type') || '';
-      return !type.includes('text/html');
-    })
-    .catch(() => false);
-
-  modelProbeCache.set(url, probe);
-  return probe;
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-class MountBoundary extends Component<{ fallback: React.ReactNode; children: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
+interface Part {
+  geometry: THREE.BufferGeometry;
+  matrix: THREE.Matrix4;
 }
 
-function ModelMount({ url, fallback }: { url: string; fallback: React.ReactNode }) {
-  const { scene } = useGLTF(url);
-
-  const normalized = useMemo(() => {
-    const cloned = scene.clone(true);
-    const box = new THREE.Box3().setFromObject(cloned);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const scale = 2.35 / maxDim;
-
-    cloned.scale.setScalar(scale);
-    cloned.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-    cloned.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        (child as THREE.Mesh).castShadow = false;
-        (child as THREE.Mesh).receiveShadow = false;
-      }
-    });
-    return cloned;
-  }, [scene]);
-
-  return (
-    <MountBoundary fallback={fallback}>
-      <primitive object={normalized} />
-    </MountBoundary>
+function compose(position: [number, number, number], scale: [number, number, number] = [1, 1, 1], rotation: [number, number, number] = [0, 0, 0]) {
+  return new THREE.Matrix4().compose(
+    new THREE.Vector3(...position),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation)),
+    new THREE.Vector3(...scale)
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Stylized human bust — the default mount until a .glb is provided   */
-/* ------------------------------------------------------------------ */
-
-interface HumanBustProps {
-  accentColor: string;
-  secondaryColor: string;
-  reducedMotion: boolean;
-}
+/* ─────────────────────── the portrait’s geometry ────────────────────── */
 
 /**
- * A clean, classical-meets-cyber portrait bust built from primitives:
- * tapered plinth → shirt-covered shoulders → neck → skull/jaw → features → hair.
- *
- * Proportions follow a rough canonical head (skull ≈ 1.0 unit, shoulders ≈ 2.6
- * heads wide), so the silhouette reads as a person rather than an abstract form.
- * Everything is disposed on unmount, and the whole group is replaced the moment
- * a `.glb` is supplied through the admin `heroCenterpieceUrl` field.
+ * Head-and-shoulders assembly. Profile, proportions and hair masses are rebuilt
+ * from scratch for this concept; the parts are used twice — once as a dark
+ * physical shell, once as a surface to sample particles from.
  */
-function HumanBust({ accentColor, secondaryColor, reducedMotion }: HumanBustProps) {
-  const rootRef = useRef<THREE.Group>(null);
-  const headRef = useRef<THREE.Group>(null);
-  const chestRef = useRef<THREE.Group>(null);
-  const haloRef = useRef<THREE.Group>(null);
+function buildPortraitParts(): Part[] {
+  const parts: Part[] = [];
+  const push = (geometry: THREE.BufferGeometry, matrix: THREE.Matrix4) => parts.push({ geometry, matrix });
 
-  /* ── Torso: a lathed bust silhouette (waist → shoulders → neck) ── */
-  const torsoGeo = useMemo(() => {
-    const profile: [number, number][] = [
-      [0.26, -0.48],
-      [0.44, -0.55],
-      [0.72, -0.62],
-      [0.93, -0.7],
-      [1.1, -0.78],
-      [1.19, -0.88],
-      [1.22, -1.0],
-      [1.18, -1.14],
-      [1.1, -1.3],
-      [1.0, -1.47],
-      [0.9, -1.64],
-      [0.82, -1.8],
-      [0.78, -1.93],
-    ];
-    return new THREE.LatheGeometry(
-      profile.map(([radius, y]) => new THREE.Vector2(radius, y)),
-      96
-    );
-  }, []);
+  const shoulderProfile: [number, number][] = [
+    [0.26, -0.3],
+    [0.42, -0.34],
+    [0.62, -0.38],
+    [0.82, -0.42],
+    [0.98, -0.46],
+    [1.08, -0.54],
+    [1.12, -0.72],
+    [1.06, -0.9],
+    [0.92, -1.08],
+    [0.78, -1.22],
+    [0.66, -1.3],
+  ];
 
-  /* ── Head + features ── */
-  const skullGeo = useMemo(() => new THREE.SphereGeometry(0.5, 64, 48), []);
-  const jawGeo = useMemo(() => new THREE.SphereGeometry(0.34, 48, 32), []);
-  const chinGeo = useMemo(() => new THREE.SphereGeometry(0.12, 24, 18), []);
-  const neckGeo = useMemo(() => new THREE.CylinderGeometry(0.205, 0.285, 0.46, 32), []);
-  const noseGeo = useMemo(() => new THREE.ConeGeometry(0.05, 0.18, 24), []);
-  const browGeo = useMemo(() => new THREE.BoxGeometry(0.32, 0.04, 0.09), []);
-  const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.05, 20, 16), []);
-  const earGeo = useMemo(() => new THREE.SphereGeometry(0.095, 20, 16), []);
-
-  /* ── Base ── */
-  const plinthGeo = useMemo(() => new THREE.CylinderGeometry(0.78, 0.88, 0.14, 64), []);
-  const plinthRingGeo = useMemo(() => new THREE.TorusGeometry(0.8, 0.006, 8, 96), []);
-  const haloGeo = useMemo(() => new THREE.TorusGeometry(1.58, 0.004, 8, 128), []);
-
-  /* ── Hair ── */
-  const hairCapGeo = useMemo(
-    () => new THREE.SphereGeometry(0.53, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.34),
-    []
+  push(
+    new THREE.LatheGeometry(
+      shoulderProfile.map(([radius, y]) => new THREE.Vector2(radius, y)),
+      110
+    ),
+    compose([0, 0, 0], [1, 1, 0.72])
   );
-  const hairMassGeo = useMemo(() => new THREE.SphereGeometry(0.2, 24, 18), []);
 
-  /* ── Materials: ivory plaster, graphite hair, brushed base ── */
-  const plasterMat = useMemo(
+  push(new THREE.CylinderGeometry(0.19, 0.245, 0.52, 40), compose([0, 0.0, 0]));
+
+  /* head */
+  push(new THREE.SphereGeometry(0.42, 64, 48), compose([0, 0.62, 0], [0.86, 1, 0.9]));
+  push(new THREE.SphereGeometry(0.28, 48, 36), compose([0, 0.45, 0.02], [0.82, 0.64, 0.86])); // jaw
+  push(new THREE.SphereGeometry(0.1, 24, 18), compose([0, 0.33, 0.16], [1, 0.82, 0.9])); // chin
+  push(new THREE.SphereGeometry(0.05, 20, 14), compose([0, 0.79, 0.34], [3.2, 0.62, 1.4])); // brow
+  push(new THREE.ConeGeometry(0.048, 0.14, 24), compose([0, 0.67, 0.38], [1, 1, 0.85], [Math.PI / 2, 0, 0]));
+  push(new THREE.SphereGeometry(0.052, 20, 16), compose([0, 0.64, 0.43], [1, 0.9, 0.85])); // nose tip
+  push(new THREE.SphereGeometry(0.048, 20, 16), compose([0, 0.55, 0.36], [1.2, 0.34, 0.34])); // lips
+  push(new THREE.SphereGeometry(0.085, 20, 16), compose([-0.36, 0.62, 0], [0.5, 1, 0.55])); // ears
+  push(new THREE.SphereGeometry(0.085, 20, 16), compose([0.36, 0.62, 0], [0.5, 1, 0.55]));
+
+  /* hair — crown cap + back mass + fringe lobes */
+  push(
+    new THREE.SphereGeometry(0.445, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.36),
+    compose([0, 0.655, -0.02], [0.99, 1.05, 1.02], [-0.06, 0.06, 0])
+  );
+  push(new THREE.SphereGeometry(0.2, 24, 18), compose([0, 0.62, -0.2], [1.6, 1.35, 1.2]));
+  push(new THREE.SphereGeometry(0.2, 24, 18), compose([-0.3, 0.72, 0.12], [0.5, 0.4, 0.45], [0.2, 0.2, 0.3]));
+  push(new THREE.SphereGeometry(0.2, 24, 18), compose([0.28, 0.73, 0.1], [0.46, 0.38, 0.42], [-0.2, -0.2, -0.3]));
+  push(new THREE.SphereGeometry(0.2, 24, 18), compose([-0.02, 0.76, 0.24], [0.6, 0.32, 0.4], [0.3, 0, 0]));
+
+  return parts;
+}
+
+/** Area-weighted surface sampling → one Float32Array of target positions. */
+function sampleSurface(parts: Part[], count: number, seed = 91): Float32Array {
+  const random = mulberry32(seed);
+  const triangles: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; area: number }[] = [];
+
+  for (const part of parts) {
+    const geometry = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry;
+    const position = geometry.attributes.position as THREE.BufferAttribute;
+
+    for (let i = 0; i < position.count; i += 3) {
+      const a = new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(part.matrix);
+      const b = new THREE.Vector3().fromBufferAttribute(position, i + 1).applyMatrix4(part.matrix);
+      const c = new THREE.Vector3().fromBufferAttribute(position, i + 2).applyMatrix4(part.matrix);
+      const area = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).length() * 0.5;
+      if (area > 1e-7) triangles.push({ a, b, c, area });
+    }
+
+    if (geometry !== part.geometry) geometry.dispose();
+  }
+
+  const totalArea = triangles.reduce((sum, t) => sum + t.area, 0) || 1;
+  const cumulative = new Float32Array(triangles.length);
+  let running = 0;
+  triangles.forEach((t, i) => {
+    running += t.area / totalArea;
+    cumulative[i] = running;
+  });
+
+  const out = new Float32Array(count * 3);
+  const target = new THREE.Vector3();
+
+  for (let i = 0; i < count; i++) {
+    const pickValue = random();
+    let lo = 0;
+    let hi = cumulative.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cumulative[mid] < pickValue) lo = mid + 1;
+      else hi = mid;
+    }
+    const tri = triangles[lo];
+    let u = random();
+    let v = random();
+    if (u + v > 1) {
+      u = 1 - u;
+      v = 1 - v;
+    }
+    target
+      .copy(tri.a)
+      .addScaledVector(new THREE.Vector3().subVectors(tri.b, tri.a), u)
+      .addScaledVector(new THREE.Vector3().subVectors(tri.c, tri.a), v);
+
+    out[i * 3] = target.x;
+    out[i * 3 + 1] = target.y;
+    out[i * 3 + 2] = target.z;
+  }
+
+  return out;
+}
+
+/* ───────────────────────────── shaders ──────────────────────────────── */
+
+const POINT_VERTEX = /* glsl */ `
+  uniform float uProgress;
+  uniform float uTime;
+  uniform float uSize;
+  uniform float uPixelRatio;
+  uniform vec2 uPointer;
+
+  attribute vec3 aScatter;
+  attribute float aSeed;
+  attribute float aRand;
+
+  varying float vSeed;
+  varying float vSettle;
+
+  void main() {
+    float settle = clamp((uProgress - aSeed * 0.34) / 0.66, 0.0, 1.0);
+    settle = settle * settle * (3.0 - 2.0 * settle);
+
+    vec3 pos = mix(aScatter, position, settle);
+
+    /* breathing shimmer once the point has landed */
+    float breathe = sin(uTime * 0.9 + aSeed * 14.0);
+    pos += vec3(breathe, cos(uTime * 0.7 + aRand * 11.0), sin(uTime * 0.5 + aRand * 7.0)) * 0.009 * settle;
+
+    /* pointer magnet */
+    pos.x += uPointer.x * 0.055 * settle * (0.4 + aRand);
+    pos.y -= uPointer.y * 0.045 * settle;
+
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mv;
+
+    float size = uSize * (0.42 + aRand) * uPixelRatio * (1.0 + (1.0 - settle) * 2.4);
+    gl_PointSize = size * (260.0 / max(0.001, -mv.z));
+
+    vSeed = aSeed;
+    vSettle = settle;
+  }
+`;
+
+const POINT_FRAGMENT = /* glsl */ `
+  uniform vec3 uAccent;
+  uniform vec3 uSecondary;
+  varying float vSeed;
+  varying float vSettle;
+
+  void main() {
+    vec2 uv = gl_PointCoord - 0.5;
+    float dist = length(uv);
+    if (dist > 0.5) discard;
+    float alpha = smoothstep(0.5, 0.02, dist);
+
+    vec3 ivory = vec3(0.93, 0.9, 0.85);
+    vec3 tint = mix(ivory, uAccent, smoothstep(0.55, 1.0, vSeed));
+    tint = mix(tint, uSecondary, smoothstep(0.9, 1.0, vSeed) * 0.5);
+
+    float presence = 0.22 + 0.78 * vSettle;
+    gl_FragColor = vec4(tint, alpha * presence * 0.9);
+  }
+`;
+
+const FLOOR_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const FLOOR_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform vec3 uColor2;
+  uniform float uTime;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float radius = length(p);
+
+    vec2 gridUv = vUv * vec2(26.0, 26.0) + vec2(0.0, uTime * 0.35);
+    vec2 lines = abs(fract(gridUv) - 0.5);
+    float grid = 1.0 - smoothstep(0.0, 0.045, min(lines.x, lines.y));
+
+    float falloff = smoothstep(0.95, 0.12, radius);
+    float glow = pow(smoothstep(0.7, 0.0, radius), 2.0);
+
+    vec3 color = mix(uColor2, uColor, glow);
+    float alpha = (grid * 0.16 + glow * 0.22) * falloff;
+
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+const BEAM_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uTime;
+  varying vec2 vUv;
+
+  void main() {
+    float vertical = pow(vUv.y, 1.6);
+    float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+    float flicker = mix(1.0, 0.86 + 0.14 * sin(uTime * 0.8 + vUv.y * 4.0), 0.35);
+    gl_FragColor = vec4(uColor, vertical * edge * 0.16 * flicker);
+  }
+`;
+
+/* ───────────────────────── scene components ────────────────────────── */
+
+function ScanPortrait({
+  parts,
+  samples,
+  accent,
+  secondary,
+  reducedMotion,
+  pointerRef,
+  compact,
+}: {
+  parts: Part[];
+  samples: Float32Array;
+  accent: string;
+  secondary: string;
+  reducedMotion: boolean;
+  pointerRef?: React.MutableRefObject<StagePointer>;
+  compact: boolean;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const scanRef = useRef<THREE.Mesh>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+  const progress = useRef(0);
+  const target = useRef(0);
+
+  const shellGeometries = useMemo(
     () =>
-      new THREE.MeshPhysicalMaterial({
-        color: '#e7dfd2',
-        roughness: 0.6,
-        metalness: 0.1,
-        clearcoat: 0.22,
-        clearcoatRoughness: 0.68,
-        emissive: new THREE.Color(accentColor),
-        emissiveIntensity: 0.012,
+      parts.map((part) => {
+        const clone = part.geometry.clone();
+        clone.applyMatrix4(part.matrix);
+        clone.scale(0.988, 0.988, 0.988);
+        return clone;
       }),
-    [accentColor]
+    [parts]
   );
 
-  const hairMat = useMemo(
-    () =>
-      new THREE.MeshPhysicalMaterial({
-        color: '#131117',
-        roughness: 0.36,
-        metalness: 0.48,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.3,
-      }),
-    []
-  );
+  useEffect(() => () => shellGeometries.forEach((geometry) => geometry.dispose()), [shellGeometries]);
 
-  const plinthMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#191a20', roughness: 0.3, metalness: 0.92 }),
-    []
-  );
+  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
 
-  const eyeMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#2b2723',
-        roughness: 0.45,
-        metalness: 0.1,
-      }),
-    []
-  );
+  const { geometry, material } = useMemo(() => {
+    const count = samples.length / 3;
+    const random = mulberry32(4242);
+    const scatter = new Float32Array(count * 3);
+    const seeds = new Float32Array(count);
+    const rands = new Float32Array(count);
 
-  const lipMat = useMemo(
-    () =>
-      new THREE.MeshPhysicalMaterial({
-        color: '#cbb2a4',
-        roughness: 0.52,
-        metalness: 0.06,
-        clearcoat: 0.3,
-      }),
-    []
-  );
+    for (let i = 0; i < count; i++) {
+      const radius = 1.5 + random() * 2.1;
+      const theta = random() * Math.PI * 2;
+      const phi = Math.acos(2 * random() - 1);
+      scatter[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      scatter[i * 3 + 1] = radius * Math.cos(phi) * 0.75;
+      scatter[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) * 0.6;
 
-  const accentMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.4, toneMapped: false }),
-    [accentColor]
-  );
+      seeds[i] = random();
+      rands[i] = random();
+    }
 
-  const secondaryMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: secondaryColor, transparent: true, opacity: 0.2, toneMapped: false }),
-    [secondaryColor]
-  );
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(samples, 3));
+    geo.setAttribute('aScatter', new THREE.BufferAttribute(scatter, 3));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+    geo.setAttribute('aRand', new THREE.BufferAttribute(rands, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uProgress: { value: 0 },
+        uTime: { value: 0 },
+        uSize: { value: compact ? 2.2 : 2.6 },
+        uPixelRatio: { value: Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, 2) },
+        uPointer: { value: new THREE.Vector2(0, 0) },
+        uAccent: { value: new THREE.Color(accent) },
+        uSecondary: { value: new THREE.Color(secondary) },
+      },
+      vertexShader: POINT_VERTEX,
+      fragmentShader: POINT_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    return { geometry: geo, material: mat };
+  }, [samples, accent, secondary, compact]);
+
+
+
+  useEffect(() => {
+    materialRef.current = material;
+  }, [material]);
 
   useEffect(() => {
     return () => {
-      [
-        torsoGeo,
-        skullGeo,
-        jawGeo,
-        chinGeo,
-        neckGeo,
-        noseGeo,
-        browGeo,
-        eyeGeo,
-        earGeo,
-        plinthGeo,
-        plinthRingGeo,
-        haloGeo,
-        hairCapGeo,
-        hairMassGeo,
-      ].forEach((geo) => geo.dispose());
-      [plasterMat, hairMat, plinthMat, eyeMat, lipMat, accentMat, secondaryMat].forEach((mat) =>
-        mat.dispose()
-      );
+      geometry.dispose();
+      material.dispose();
     };
-  }, [
-    torsoGeo,
-    skullGeo,
-    jawGeo,
-    chinGeo,
-    neckGeo,
-    noseGeo,
-    browGeo,
-    eyeGeo,
-    earGeo,
-    plinthGeo,
-    plinthRingGeo,
-    haloGeo,
-    hairCapGeo,
-    hairMassGeo,
-    plasterMat,
-    hairMat,
-    plinthMat,
-    eyeMat,
-    lipMat,
-    accentMat,
-    secondaryMat,
-  ]);
+  }, [geometry, material]);
 
-  /* Wavy hair built from a cap plus soft, blended volumes (no "grape" clusters). */
-  const hairVolumes = useMemo(
-    () =>
-      [
-        /* fringe — soft lobes that overlap the hairline so it never reads as a helmet rim */
-        { p: [-0.24, 0.32, 0.34], s: [0.42, 0.2, 0.28], r: [0.3, 0.2, 0.35] },
-        { p: [-0.05, 0.335, 0.38], s: [0.46, 0.21, 0.3], r: [0.35, 0.05, 0.1] },
-        { p: [0.14, 0.325, 0.36], s: [0.4, 0.2, 0.27], r: [0.3, -0.1, -0.15] },
-        { p: [0.3, 0.3, 0.28], s: [0.34, 0.22, 0.26], r: [0.2, -0.2, -0.4] },
-        { p: [-0.36, 0.3, 0.22], s: [0.3, 0.24, 0.26], r: [0.1, 0.3, 0.5] },
-        /* crown waves */
-        { p: [-0.08, 0.44, 0.16], s: [0.64, 0.32, 0.48], r: [0.2, 0.1, 0.18] },
-        { p: [0.16, 0.43, 0.08], s: [0.58, 0.3, 0.44], r: [-0.15, -0.1, -0.2] },
-        { p: [0.02, 0.47, -0.12], s: [0.72, 0.34, 0.6], r: [0.1, 0, 0] },
-        { p: [0, 0.1, -0.2], s: [1.55, 1.45, 1.25], r: [0.05, 0.2, 0] },
-        { p: [-0.16, 0.02, -0.24], s: [1.15, 1.05, 0.9], r: [0.1, 0, 0.35] },
-        { p: [0.16, 0.04, -0.22], s: [1.05, 0.95, 0.85], r: [-0.1, 0, -0.3] },
-        { p: [-0.43, 0.06, 0.04], s: [0.34, 0.62, 0.4], r: [0, 0.12, 0.18] },
-        { p: [0.43, 0.06, 0.04], s: [0.34, 0.62, 0.4], r: [0, -0.12, -0.18] },
-      ] as { p: [number, number, number]; s: [number, number, number]; r: [number, number, number] }[],
-    []
-  );
-
-  useFrame((state) => {
-    if (reducedMotion) return;
+  useFrame((state, delta) => {
+    const pointer = pointerRef?.current ?? { x: 0, y: 0 };
     const t = state.clock.elapsedTime;
+    const mat = materialRef.current;
+    if (!mat) return;
 
-    // Barely-there life: slow glance, quiet breathing, floating base.
-    if (headRef.current) {
-      headRef.current.rotation.y = Math.sin(t * 0.3) * 0.07;
-      headRef.current.rotation.x = Math.sin(t * 0.22 + 1.1) * 0.026;
-      headRef.current.rotation.z = Math.sin(t * 0.17) * 0.01;
+    /* Hold the particles in their scatter cloud for a beat, then assemble. */
+    const assembling = reducedMotion || t > 0.85;
+    if (assembling) target.current = 1;
+    const speed = reducedMotion ? 6 : 0.95;
+    progress.current += (target.current - progress.current) * Math.min(1, delta * speed);
+    mat.uniforms.uProgress.value = progress.current;
+    mat.uniforms.uTime.value = t;
+    mat.uniforms.uPointer.value.set(pointer.x, pointer.y);
+
+    const group = groupRef.current;
+    if (group) {
+      const yaw = reducedMotion ? 0 : pointer.x * 0.22 + Math.sin(t * 0.24) * 0.08;
+      const pitch = reducedMotion ? 0 : -pointer.y * 0.12;
+      group.rotation.y += (yaw - group.rotation.y) * Math.min(1, delta * 2.4);
+      group.rotation.x += (pitch - group.rotation.x) * Math.min(1, delta * 2.4);
+      group.position.y = Math.sin(t * 0.55) * (reducedMotion ? 0 : 0.02);
     }
-    if (chestRef.current) {
-      chestRef.current.scale.set(1, 1 + Math.sin(t * 0.8) * 0.005, 1);
+
+    if (scanRef.current) {
+      const cycle = reducedMotion ? 0.4 : (Math.sin(t * 0.42) + 1) * 0.5;
+      scanRef.current.position.y = -1.2 + cycle * 2.3;
+      const scanMaterial = scanRef.current.material as THREE.MeshBasicMaterial;
+      scanMaterial.opacity = 0.16 + Math.sin(t * 1.6) * 0.04;
     }
-    if (rootRef.current) {
-      rootRef.current.position.y = -0.06 + Math.sin(t * 0.5) * 0.01;
-    }
-    if (haloRef.current) {
-      haloRef.current.rotation.z = t * 0.045;
+
+    if (ringRef.current) {
+      ringRef.current.rotation.z = t * (reducedMotion ? 0 : 0.25);
+      ringRef.current.position.y = -1.34 + Math.sin(t * 0.7) * 0.01;
     }
   });
 
   return (
-    <group ref={rootRef} position={[0, -0.06, 0]}>
-      {/* Studio halo behind the head */}
-      <group ref={haloRef} position={[0, -0.3, -1.1]}>
-        <mesh geometry={haloGeo} material={secondaryMat} rotation={[0.06, 0, 0]} />
-        <mesh geometry={haloGeo} material={accentMat} scale={1.1} rotation={[0.06, 0, 0.7]} />
-      </group>
+    <group ref={groupRef} position={[0, 0.06, 0]}>
+      {/* Dark sculptural shell — the body the scan lives on */}
+      {shellGeometries.map((geometry, index) => (
+        <mesh key={index} geometry={geometry}>
+          <meshStandardMaterial color="#0b0a11" roughness={0.38} metalness={0.42} envMapIntensity={0.4} />
+        </mesh>
+      ))}
 
-      {/* Practical lights inside the sculpture for a lit-from-within feel */}
-      <pointLight color={accentColor} intensity={2.6} distance={4} decay={2} position={[0, 0.2, -0.85]} />
-      <pointLight color="#fff3e2" intensity={2.2} distance={3.4} decay={2} position={[0.5, 0.5, 1.4]} />
+      <points geometry={geometry} material={material} frustumCulled={false} />
 
-      {/* ── Chest / shoulders (lathed, flattened front-to-back) ── */}
-      <group ref={chestRef}>
-        <mesh geometry={torsoGeo} material={plasterMat} scale={[1, 1, 0.66]} />
+      {/* Scanner sheet travelling up the figure */}
+      <mesh ref={scanRef} rotation={[0, 0, 0]} position={[0, -0.6, 0]}>
+        <planeGeometry args={[3.1, 0.014]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.18} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
 
-        {/* Plinth */}
-        <mesh geometry={plinthGeo} material={plinthMat} position={[0, -1.95, 0]} />
-        <mesh geometry={plinthRingGeo} material={accentMat} position={[0, -1.9, 0]} rotation={[Math.PI / 2, 0, 0]} />
-      </group>
-
-      {/* ── Neck ── */}
-      <mesh geometry={neckGeo} material={plasterMat} position={[0, -0.5, -0.01]} />
-
-      {/* ── Head ── */}
-      <group ref={headRef} position={[0, 0.215, 0]} scale={1.06}>
-        {/* Cranium, jaw, chin */}
-        <mesh geometry={skullGeo} material={plasterMat} scale={[0.88, 1.03, 0.93]} />
-        <mesh geometry={jawGeo} material={plasterMat} position={[0, -0.17, 0.03]} scale={[0.82, 0.68, 0.86]} />
-        <mesh geometry={chinGeo} material={plasterMat} position={[0, -0.31, 0.17]} scale={[1, 0.8, 0.9]} />
-
-        {/* Brow, nose, lips */}
-        <mesh geometry={eyeGeo} material={plasterMat} position={[0, 0.155, 0.385]} rotation={[-0.1, 0, 0]} scale={[3.4, 0.6, 1.5]} />
-        <mesh geometry={noseGeo} material={plasterMat} position={[0, -0.015, 0.455]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.8]} />
-        <mesh geometry={eyeGeo} material={lipMat} position={[0, -0.195, 0.418]} scale={[1.15, 0.34, 0.3]} />
-
-        {/* Eyes — small, matte, slightly recessed */}
-        <mesh geometry={eyeGeo} material={eyeMat} position={[-0.155, 0.095, 0.428]} scale={[0.9, 0.74, 0.5]} />
-        <mesh geometry={eyeGeo} material={eyeMat} position={[0.155, 0.095, 0.428]} scale={[0.9, 0.74, 0.5]} />
-
-        {/* Brows — tiny graphite strokes over the ridge */}
-        <mesh geometry={hairMassGeo} material={hairMat} position={[-0.16, 0.185, 0.4]} rotation={[0.1, 0, -0.1]} scale={[0.72, 0.13, 0.2]} />
-        <mesh geometry={hairMassGeo} material={hairMat} position={[0.16, 0.185, 0.4]} rotation={[0.1, 0, 0.1]} scale={[0.72, 0.13, 0.2]} />
-
-        {/* Rounded nose tip */}
-        <mesh geometry={eyeGeo} material={plasterMat} position={[0, -0.05, 0.508]} scale={[1, 0.95, 0.9]} />
-
-        {/* Ears */}
-        <mesh geometry={earGeo} material={plasterMat} position={[-0.435, 0.02, 0.0]} scale={[0.5, 1, 0.55]} />
-        <mesh geometry={earGeo} material={plasterMat} position={[0.435, 0.02, 0.0]} scale={[0.5, 1, 0.55]} />
-
-        {/* Hair: crown cap + blended waves + back mass */}
-        <mesh geometry={hairCapGeo} material={hairMat} position={[0, 0.035, -0.02]} rotation={[-0.06, 0.06, 0]} scale={[0.99, 1.03, 1.03]} />
-        {hairVolumes.map((volume, index) => (
-          <mesh
-            key={index}
-            geometry={hairMassGeo}
-            material={hairMat}
-            position={volume.p}
-            scale={volume.s}
-            rotation={volume.r}
-          />
-        ))}
-      </group>
+      {/* Holographic base ring */}
+      <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]} position={[0, -1.34, 0]}>
+        <torusGeometry args={[0.94, 0.005, 8, 128]} />
+        <meshBasicMaterial color={secondary} transparent opacity={0.5} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
     </group>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Rig / lighting / camera                                            */
-/* ------------------------------------------------------------------ */
+function VolumetricBeam({ accent, reducedMotion }: { accent: string; reducedMotion: boolean }) {
+  void reducedMotion;
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(accent) }, uTime: { value: 0 } },
+        vertexShader: FLOOR_VERTEX,
+        fragmentShader: BEAM_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      }),
+    [accent]
+  );
+
+  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
+  useEffect(() => {
+    materialRef.current = material;
+  }, [material]);
+
+  useEffect(() => () => material.dispose(), [material]);
+
+  useFrame((state) => {
+    if (materialRef.current) materialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+  });
+
+  return (
+    <group position={[0, 0.55, -1.25]}>
+      <mesh position={[0, 0, 0]} rotation={[0, 0, 0]} material={material}>
+        <coneGeometry args={[1.9, 3.6, 40, 1, true]} />
+      </mesh>
+      <mesh position={[0, -0.4, 0]} rotation={[0, 0, 0]} scale={[0.55, 1, 0.55]} material={material}>
+        <coneGeometry args={[1.4, 3.2, 32, 1, true]} />
+      </mesh>
+    </group>
+  );
+}
+
+function PerspectiveFloor({ accent, secondary, reducedMotion }: { accent: string; secondary: string; reducedMotion: boolean }) {
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(accent) },
+          uColor2: { value: new THREE.Color(secondary) },
+          uTime: { value: 0 },
+        },
+        vertexShader: FLOOR_VERTEX,
+        fragmentShader: FLOOR_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    [accent, secondary]
+  );
+
+  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
+  useEffect(() => {
+    materialRef.current = material;
+  }, [material]);
+
+  useEffect(() => () => material.dispose(), [material]);
+
+  useFrame((state, delta) => {
+    if (!reducedMotion && materialRef.current) materialRef.current.uniforms.uTime.value += delta * 0.4;
+  });
+
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.36, 0]} material={material}>
+      <planeGeometry args={[10, 10]} />
+    </mesh>
+  );
+}
+
+function DustField({ accent, reducedMotion }: { accent: string; reducedMotion: boolean }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
+
+  const { geometry, material } = useMemo(() => {
+    const random = mulberry32(777);
+    const count = 340;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (random() - 0.5) * 6;
+      positions[i * 3 + 1] = (random() - 0.5) * 4;
+      positions[i * 3 + 2] = (random() - 0.5) * 3 - 0.4;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({
+      color: new THREE.Color(accent),
+      size: 0.017,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    return { geometry: geo, material: mat };
+  }, [accent]);
+
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+    },
+    [geometry, material]
+  );
+
+  useFrame((state) => {
+    if (groupRef.current && !reducedMotion) {
+      groupRef.current.rotation.y = state.clock.elapsedTime * 0.02;
+      groupRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.2) * 0.06;
+    }
+  });
+
+  return (
+    <group ref={groupRef}>
+      <points geometry={geometry} material={material} />
+    </group>
+  );
+}
 
 function CameraRig({ pointerRef, reducedMotion }: { pointerRef?: React.MutableRefObject<StagePointer>; reducedMotion: boolean }) {
-  const { camera } = useThree();
-  const target = useMemo(() => new THREE.Vector3(), []);
-
-  useFrame((_, delta) => {
-    if (reducedMotion) return;
-    const dt = Math.min(delta, 0.05);
-    const px = pointerRef?.current.x ?? 0;
-    const py = pointerRef?.current.y ?? 0;
-
-    target.set(px * 0.55, 0.15 - py * 0.38, camera.position.z);
-    camera.position.lerp(target, 1 - Math.exp(-2.2 * dt));
-    camera.lookAt(0, 0.05, 0);
+  useFrame((state, delta) => {
+    const pointer = pointerRef?.current ?? { x: 0, y: 0 };
+    const t = state.clock.elapsedTime;
+    const targetX = reducedMotion ? 0 : pointer.x * 0.32 + Math.sin(t * 0.2) * 0.05;
+    const targetY = reducedMotion ? 0 : -pointer.y * 0.18 + 0.04;
+    state.camera.position.x += (targetX - state.camera.position.x) * Math.min(1, delta * 1.8);
+    state.camera.position.y += (targetY - state.camera.position.y) * Math.min(1, delta * 1.8);
+    state.camera.lookAt(0, 0.02, 0);
   });
 
   return null;
 }
 
-function StageRig({
-  pointerRef,
-  accentColor,
-  secondaryColor,
-  reducedMotion,
-  modelUrl,
-  hasModel,
-}: {
-  pointerRef?: React.MutableRefObject<StagePointer>;
-  accentColor: string;
-  secondaryColor: string;
-  reducedMotion: boolean;
-  modelUrl: string;
-  hasModel: boolean;
-}) {
+/* ───────────────────────── GLB model mount ──────────────────────────── */
+
+class ModelBoundary extends Component<{ children: React.ReactNode; onFail: () => void }, { failed: boolean }> {
+  constructor(props: { children: React.ReactNode; onFail: () => void }) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onFail();
+  }
+
+  render() {
+    if (this.state.failed) return null;
+    return this.props.children;
+  }
+}
+
+function LoadedModel({ url, accent, secondary }: { url: string; accent: string; secondary: string }) {
+  const gltf = useGLTF(url);
   const groupRef = useRef<THREE.Group>(null);
-  const { size } = useThree();
-  const isCompact = size.width < 900;
 
-  useFrame((_, delta) => {
-    if (!groupRef.current || reducedMotion) return;
-    const dt = Math.min(delta, 0.05);
-    const px = pointerRef?.current.x ?? 0;
-    const py = pointerRef?.current.y ?? 0;
+  const prepared = useMemo(() => {
+    const scene = gltf.scene.clone(true);
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const maxAxis = Math.max(size.x, size.y, size.z) || 1;
+    scene.position.set(-center.x, -center.y, -center.z);
+    const wrapper = new THREE.Group();
+    wrapper.add(scene);
+    wrapper.scale.setScalar(2.6 / maxAxis);
+    wrapper.position.y = -0.05;
+    return wrapper;
+  }, [gltf.scene]);
 
-    groupRef.current.rotation.y = THREE.MathUtils.lerp(
-      groupRef.current.rotation.y,
-      px * 0.42,
-      1 - Math.exp(-3 * dt)
-    );
-    groupRef.current.rotation.x = THREE.MathUtils.lerp(
-      groupRef.current.rotation.x,
-      -py * 0.26,
-      1 - Math.exp(-3 * dt)
-    );
+  useFrame((state, delta) => {
+    if (!groupRef.current) return;
+    groupRef.current.rotation.y += delta * 0.12;
+    groupRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.5) * 0.02;
   });
 
   return (
+    <group ref={groupRef}>
+      <primitive object={prepared} />
+      <pointLight position={[1.6, 1.4, 1.8]} intensity={14} color={accent} distance={7} />
+      <pointLight position={[-1.9, 0.4, -1.6]} intensity={10} color={secondary} distance={7} />
+    </group>
+  );
+}
+
+function useModelState(url?: string) {
+  const [state, setState] = useState<'none' | 'loading' | 'ready' | 'error'>(url ? 'loading' : 'none');
+
+  useEffect(() => {
+    if (!url) return;
+    let cancelled = false;
+    const controller = new AbortController();
+
+    fetch(url, { method: 'HEAD', signal: controller.signal })
+      .then((response) => {
+        if (cancelled) return;
+        const type = response.headers.get('content-type') || '';
+        const valid = response.ok && !type.includes('text/html');
+        setState(valid ? 'ready' : 'error');
+      })
+      .catch(() => {
+        if (!cancelled) setState('error');
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [url]);
+
+  return [state, () => setState('error')] as const;
+}
+
+/* ───────────────────────────── the canvas ───────────────────────────── */
+
+function Scene({
+  parts,
+  samples,
+  compact,
+  accentColor,
+  secondaryColor,
+  reducedMotion,
+  pointerRef,
+  modelUrl,
+  onModelFail,
+}: {
+  parts: Part[];
+  samples: Float32Array;
+  compact: boolean;
+  accentColor: string;
+  secondaryColor: string;
+  reducedMotion: boolean;
+  pointerRef?: React.MutableRefObject<StagePointer>;
+  modelUrl: string;
+  onModelFail: () => void;
+}) {
+  const size = useThree((state) => state.size);
+
+  return (
     <>
-      <ambientLight intensity={0.3} color="#cfd8e4" />
-      <hemisphereLight args={['#ffffff', '#0a0a12', 0.35]} />
+      <ambientLight intensity={0.35} />
+      <directionalLight position={[2.6, 2.4, 3.1]} intensity={1.5} color="#fff6ea" />
+      <pointLight position={[-2.4, 1.2, -2.2]} intensity={26} color={accentColor} distance={9} />
+      <pointLight position={[2.6, -0.6, -1.8]} intensity={16} color={secondaryColor} distance={9} />
+      <spotLight position={[0, 3.4, -1.4]} angle={0.9} penumbra={1} intensity={24} color={accentColor} distance={12} />
 
-      {/* Warm key from camera-left — sculpts the face */}
-      <directionalLight position={[3.6, 3.1, 4.4]} intensity={2.4} color="#fff6ec" />
-
-      {/* White rim from behind — carves the silhouette */}
-      <spotLight
-        position={[-4.2, 2.6, -3.6]}
-        angle={0.85}
-        penumbra={0.9}
-        intensity={58}
-        color="#ffffff"
-        distance={22}
-      />
-
-      {/* Neon rim in the admin-theme accent */}
-      <pointLight position={[2.6, 1.5, -2.3]} intensity={26} distance={13} decay={2} color={accentColor} />
-
-      {/* Cool secondary bounce */}
-      <pointLight position={[-2.1, -1.6, 2.3]} intensity={11} distance={11} decay={2} color={secondaryColor} />
-
-      {/* Soft frontal fill so the eyes never go fully dark */}
-      <pointLight position={[0, 0.8, 3.4]} intensity={5} distance={9} decay={2} color="#ffe9d6" />
-
-      <group
-        ref={groupRef}
-        position={isCompact ? [0, 0.95, 0] : [1.65, 0.05, 0]}
-        scale={isCompact ? 0.7 : 1}
-      >
-        <Float speed={reducedMotion ? 0 : 1.35} rotationIntensity={reducedMotion ? 0 : 0.25} floatIntensity={reducedMotion ? 0 : 0.55}>
-          {hasModel && modelUrl ? (
-            <Suspense
-              fallback={
-                <HumanBust accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
-              }
-            >
-              <ModelMount
-                url={modelUrl}
-                fallback={
-                  <HumanBust accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
-                }
-              />
-            </Suspense>
-          ) : (
-            <HumanBust accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
-          )}
-        </Float>
+      <group position={[0, -0.05, 0]}>
+        {modelUrl ? (
+          <Suspense fallback={null}>
+            <ModelBoundary onFail={onModelFail}>
+              <LoadedModel url={modelUrl} accent={accentColor} secondary={secondaryColor} />
+            </ModelBoundary>
+          </Suspense>
+        ) : (
+          <ScanPortrait
+            parts={parts}
+            samples={samples}
+            accent={accentColor}
+            secondary={secondaryColor}
+            reducedMotion={reducedMotion}
+            pointerRef={pointerRef}
+            compact={compact}
+          />
+        )}
       </group>
 
-      <SakuraField count={isCompact ? 14 : 26} reducedMotion={reducedMotion} pointerRef={pointerRef} />
+      {!modelUrl && (
+        <VolumetricBeam accent={accentColor} reducedMotion={reducedMotion} />
+      )}
+
+      <PerspectiveFloor accent={accentColor} secondary={secondaryColor} reducedMotion={reducedMotion} />
+      <DustField accent={accentColor} reducedMotion={reducedMotion} />
+
+      <SakuraField
+        count={size.width < 768 ? 12 : 22}
+        height={4.6}
+        reducedMotion={reducedMotion}
+        pointerRef={pointerRef as React.MutableRefObject<{ x: number; y: number }> | undefined}
+      />
 
       <CameraRig pointerRef={pointerRef} reducedMotion={reducedMotion} />
     </>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  Public component                                                   */
-/* ------------------------------------------------------------------ */
 
 export default function HeroStage({
   pointerRef,
@@ -509,90 +749,74 @@ export default function HeroStage({
   modelUrl = '',
   className = '',
 }: HeroStageProps) {
-  const [webglReady, setWebglReady] = useState(false);
-  const [hasModel, setHasModel] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const [compact, setCompact] = useState(false);
 
   useEffect(() => {
-    let alive = true;
+    const media = window.matchMedia('(max-width: 768px), (pointer: coarse)');
+    const sync = () => setCompact(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
 
-    const probe = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-        if (alive) setWebglReady(Boolean(gl));
-      } catch {
-        if (alive) setWebglReady(false);
-      }
-    };
+  const parts = useMemo(() => buildPortraitParts(), []);
+  const samples = useMemo(() => sampleSurface(parts, compact ? 9000 : 19000), [parts, compact]);
+  const [modelState, failModel] = useModelState(modelUrl || undefined);
 
-    probe();
+  useEffect(
+    () => () => {
+      parts.forEach((part) => part.geometry.dispose());
+    },
+    [parts]
+  );
 
-    if (modelUrl) {
-      probeModel(modelUrl).then((exists) => {
-        if (alive) setHasModel(exists);
-      });
-    }
-
-    return () => {
-      alive = false;
-    };
-  }, [modelUrl]);
-
-  if (!webglReady) {
+  if (webglFailed) {
     return (
-      <div className={`relative w-full h-full flex items-center justify-center ${className}`} aria-hidden="true">
-        <svg viewBox="0 0 400 400" className="w-[62%] max-w-[330px] opacity-80" fill="none">
-          <circle cx="200" cy="200" r="152" stroke={accentColor} strokeWidth="0.7" strokeDasharray="3 8" opacity="0.35" />
-          <circle cx="200" cy="200" r="120" stroke="#ffffff" strokeWidth="0.4" opacity="0.16" />
-          {/* head + hair silhouette */}
+      <div className={`h-full w-full ${className}`} aria-hidden="true">
+        <svg viewBox="0 0 320 420" className="h-full w-full opacity-60" role="presentation">
+          <defs>
+            <radialGradient id="stage-fallback-glow" cx="50%" cy="38%" r="55%">
+              <stop offset="0%" stopColor={accentColor} stopOpacity="0.25" />
+              <stop offset="100%" stopColor={accentColor} stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="320" height="420" fill="url(#stage-fallback-glow)" />
           <path
-            d="M200 92c26 0 45 19 45 45 0 12-4 23-4 33 0 12 6 20 6 31 0 26-20 42-47 42s-47-16-47-42c0-11 6-19 6-31 0-10-4-21-4-33 0-26 19-45 45-45Z"
-            stroke="#ffffff"
-            strokeWidth="1.4"
-            fill="rgba(255,255,255,0.03)"
+            d="M160 96c22 0 38 15 38 36 0 12-5 21-12 27 3 5 5 11 5 17 0 11-8 19-19 21v14h44c33 0 58 22 62 52H42c4-30 29-52 62-52h44v-14c-11-2-19-10-19-21 0-6 2-12 5-17-7-6-12-15-12-27 0-21 16-36 38-36z"
+            fill="none"
+            stroke={accentColor}
+            strokeOpacity="0.5"
+            strokeWidth="1.2"
           />
-          <path
-            d="M160 128c8-16 24-26 40-26s32 10 40 26c-6-6-19-12-40-12s-34 6-40 12Z"
-            fill={accentColor}
-            opacity="0.5"
-          />
-          {/* eyes */}
-          <circle cx="184" cy="168" r="3" fill={accentColor} opacity="0.9" />
-          <circle cx="216" cy="168" r="3" fill={accentColor} opacity="0.9" />
-          {/* neck + shoulders */}
-          <path d="M186 236v22M214 236v22" stroke="#ffffff" strokeWidth="1.2" opacity="0.5" />
-          <path
-            d="M120 312c0-30 32-50 80-50s80 20 80 50"
-            stroke="#ffffff"
-            strokeWidth="1.4"
-            fill="rgba(255,255,255,0.02)"
-          />
-          <path d="M200 268l-18 44M200 268l18 44" stroke={accentColor} strokeWidth="0.9" opacity="0.45" />
-          <ellipse cx="200" cy="332" rx="104" ry="14" stroke={accentColor} strokeWidth="0.7" opacity="0.3" />
         </svg>
       </div>
     );
   }
 
   return (
-    <div className={`relative w-full h-full ${className}`} aria-hidden="true">
+    <div className={`h-full w-full ${className}`} aria-hidden="true">
       <Canvas
         dpr={[1, 1.75]}
-        camera={{ position: [0, 0.15, 6], fov: 42, near: 0.1, far: 40 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}
+        camera={{ position: [0, 0.06, 4.3], fov: 40, near: 0.1, far: 40 }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.05;
         }}
-        style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
+        onError={() => setWebglFailed(true)}
+        frameloop="always"
       >
-        <StageRig
-          pointerRef={pointerRef}
+        <Scene
+          parts={parts}
+          samples={samples}
+          compact={compact}
           accentColor={accentColor}
           secondaryColor={secondaryColor}
           reducedMotion={reducedMotion}
-          modelUrl={modelUrl}
-          hasModel={hasModel}
+          pointerRef={pointerRef}
+          modelUrl={modelState === 'ready' ? modelUrl : ''}
+          onModelFail={failModel}
         />
       </Canvas>
     </div>

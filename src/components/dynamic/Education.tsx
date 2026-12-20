@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Calendar, Award, MapPin, BookOpen } from 'lucide-react';
-import TiltCard3D from '@/components/ui/TiltCard3D';
 import { fallbackEducations } from '@/lib/fallback-content';
 
 interface Education {
@@ -104,11 +103,11 @@ export default function Education() {
 
         <div className="space-y-6 lg:space-y-8">
           {educations.map((edu, _index) => (
-            <article key={edu.id} className="edu-card" data-choreo-item>
-              <TiltCard3D maxTilt={4} className="shiny-card p-6 lg:p-8">
+            <article key={edu.id} className="edu-card card-live" data-card="lift">
+              <div className="shiny-card p-6 lg:p-8">
               <div className="flex flex-col lg:flex-row gap-6">
                 {edu.institutionLogoUrl && (
-                  <a href={edu.institutionUrl || '#'} target="_blank" rel="noopener noreferrer" className="w-20 h-20 lg:w-24 lg:h-24 rounded-xl overflow-hidden bg-white/5 border border-white/10 flex-shrink-0">
+                  <a href={edu.institutionUrl || '#'} target="_blank" rel="noopener noreferrer" data-card-parallax="media" className="w-20 h-20 lg:w-24 lg:h-24 rounded-xl overflow-hidden bg-white/5 border border-white/10 flex-shrink-0">
                     <Image
                       src={edu.institutionLogoUrl}
                       alt={edu.institution}
@@ -120,7 +119,7 @@ export default function Education() {
                 )}
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-baseline gap-3 mb-2">
+                  <div className="flex flex-wrap items-baseline gap-3 mb-2" data-card-parallax="badge">
                     <h3 className="text-xl font-bold">{edu.degree}</h3>
                     {edu.fieldOfStudy && (
                       <span className="px-3 py-1 text-sm font-medium bg-lime-400/20 text-lime-400 border border-lime-400/30 rounded-full">
@@ -168,7 +167,7 @@ export default function Education() {
                   )}
                 </div>
               </div>
-              </TiltCard3D>
+              </div>
             </article>
           ))}
         </div>

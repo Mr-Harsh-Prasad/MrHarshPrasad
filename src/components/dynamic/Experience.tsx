@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Calendar, MapPin, CheckCircle } from 'lucide-react';
-import TiltCard3D from '@/components/ui/TiltCard3D';
 import { fallbackExperiences } from '@/lib/fallback-content';
 
 interface Experience {
@@ -101,8 +100,8 @@ export default function Experience() {
         <div className="relative space-y-6 lg:space-y-8">
           <div className="exp-rail" aria-hidden="true" />
           {experiences.map((exp, index) => (
-            <article key={exp.id} className="exp-card" data-choreo-item>
-              <TiltCard3D maxTilt={4} className="shiny-card relative p-6 lg:p-8">
+            <article key={exp.id} className="exp-card card-live" data-card="wipe">
+              <div className="shiny-card relative p-6 lg:p-8">
               {/* Timeline Dot */}
               <div className="exp-dot absolute left-0 top-8 w-4 h-4 rounded-full bg-lime-400 border-4 border-black z-10" />
               <div className="absolute left-2 top-12 bottom-0 w-0.5 bg-white/10" style={{ display: index === experiences.length - 1 ? 'none' : 'block' }} />
@@ -111,7 +110,7 @@ export default function Experience() {
                 <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
                   <div className="flex items-center gap-4">
                     {exp.companyLogoUrl && (
-                      <a href={exp.companyUrl || '#'} target="_blank" rel="noopener noreferrer" className="w-14 h-14 rounded-xl overflow-hidden bg-white/5 border border-white/10 flex-shrink-0">
+                      <a href={exp.companyUrl || '#'} target="_blank" rel="noopener noreferrer" data-card-parallax="media" className="w-14 h-14 rounded-xl overflow-hidden bg-white/5 border border-white/10 flex-shrink-0">
                         <Image
                           src={exp.companyLogoUrl}
                           alt={exp.company}
@@ -122,7 +121,7 @@ export default function Experience() {
                       </a>
                     )}
                     <div>
-                      <div className="flex items-center gap-3 flex-wrap">
+                      <div className="flex items-center gap-3 flex-wrap" data-card-parallax="badge">
                         <h3 className="text-xl font-bold">{exp.role}</h3>
                         <span className="px-3 py-1 text-xs font-medium bg-lime-400/20 text-lime-400 border border-lime-400/30 rounded-full">
                           {exp.company}
@@ -181,7 +180,7 @@ export default function Experience() {
                   </div>
                 )}
               </div>
-              </TiltCard3D>
+              </div>
             </article>
           ))}
         </div>

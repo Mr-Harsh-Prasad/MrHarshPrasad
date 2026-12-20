@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Code2, Terminal, Database, Cloud, Globe, Shield, Wrench, Zap } from 'lucide-react';
-import TiltCard3D from '@/components/ui/TiltCard3D';
 import { fallbackSkills } from '@/lib/fallback-content';
 
 interface Skill {
@@ -101,13 +100,14 @@ export default function Skills() {
           {skills.map((skill) => {
             const Icon = getIcon(skill.icon);
             return (
-              <article key={skill.id} className="skill-card" data-choreo-item>
-                <TiltCard3D
+              <article key={skill.id} className="skill-card card-live" data-card="tilt">
+                <div
                   className="shiny-card p-6 h-full"
                   style={{ borderColor: skill.color ? `${skill.color}40` : 'transparent' }}
                 >
                   <div className="flex items-center gap-4 mb-6">
                     <div
+                      data-card-parallax="icon"
                       className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0"
                       style={{ backgroundColor: skill.color ? `${skill.color}20` : 'rgba(204, 255, 0, 0.1)' }}
                     >
@@ -119,7 +119,7 @@ export default function Skills() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2" data-card-parallax="badge">
                     {skill.skillList.map((tech, i) => (
                       <span
                         key={i}
@@ -130,7 +130,7 @@ export default function Skills() {
                       </span>
                     ))}
                   </div>
-                </TiltCard3D>
+                </div>
               </article>
             );
           })}

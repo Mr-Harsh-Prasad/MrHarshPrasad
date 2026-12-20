@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import TiltCard3D from '@/components/ui/TiltCard3D';
 
 interface ContactInfo {
   email: string;
@@ -150,19 +149,19 @@ export default function Contact() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
           {/* Contact Info */}
-          <div className="contact-panel" data-choreo-item>
+          <div className="contact-panel card-live" data-card="panel">
             <h3 className="text-2xl font-bold mb-6">Let&apos;s Connect</h3>
             <p className="text-gray-400 mb-8 max-w-md">
               I&apos;m always open to discussing new projects, creative ideas, or opportunities to be part of your vision.
             </p>
 
             <div className="space-y-4 mb-8">
-              <TiltCard3D maxTilt={5}>
+              <div>
               <a
                 href={`mailto:${contactInfo.email}`}
                 className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
               >
-                <div className="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center group-hover:bg-lime-400/20 transition-colors">
+                <div data-card-parallax="icon" className="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center group-hover:bg-lime-400/20 transition-colors">
                   <Mail className="w-6 h-6 text-lime-400" />
                 </div>
                 <div>
@@ -170,17 +169,17 @@ export default function Contact() {
                   <p className="font-medium">{contactInfo.email}</p>
                 </div>
               </a>
-              </TiltCard3D>
+              </div>
 
               {contactInfo.githubUrl && (
-                <TiltCard3D maxTilt={5}>
+                <div>
                 <a
                   href={contactInfo.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">
+                  <div data-card-parallax="icon" className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">
                     <GitBranch className="w-6 h-6 text-gray-400 group-hover:text-white transition-colors" />
                   </div>
                   <div>
@@ -188,18 +187,18 @@ export default function Contact() {
                     <p className="font-medium">github.com/...</p>
                   </div>
                 </a>
-                </TiltCard3D>
+                </div>
               )}
 
               {contactInfo.linkedinUrl && (
-                <TiltCard3D maxTilt={5}>
+                <div>
                 <a
                   href={contactInfo.linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-blue-600/10 flex items-center justify-center">
+                  <div data-card-parallax="icon" className="w-12 h-12 rounded-xl bg-blue-600/10 flex items-center justify-center">
                     <Link className="w-6 h-6 text-blue-400" />
                   </div>
                   <div>
@@ -207,18 +206,18 @@ export default function Contact() {
                     <p className="font-medium">linkedin.com/in/...</p>
                   </div>
                 </a>
-                </TiltCard3D>
+                </div>
               )}
 
               {contactInfo.twitterUrl && (
-                <TiltCard3D maxTilt={5}>
+                <div>
                 <a
                   href={contactInfo.twitterUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-sky-500/10 flex items-center justify-center">
+                  <div data-card-parallax="icon" className="w-12 h-12 rounded-xl bg-sky-500/10 flex items-center justify-center">
                     <MessageSquare className="w-6 h-6 text-sky-400" />
                   </div>
                   <div>
@@ -226,15 +225,15 @@ export default function Contact() {
                     <p className="font-medium">@username</p>
                   </div>
                 </a>
-                </TiltCard3D>
+                </div>
               )}
             </div>
           </div>
 
           {/* Contact Form */}
-          <div className="contact-panel" data-choreo-item>
-            <TiltCard3D maxTilt={3.5}>
-            <form onSubmit={handleSubmit} className="shiny-card p-8">
+          <div className="contact-panel card-live" data-card="panel">
+            <div>
+            <form onSubmit={handleSubmit} className="shiny-card p-8" data-card-parallax="badge">
               <h3 className="text-2xl font-bold mb-6">Send a Message</h3>
               
               <div className="space-y-4">
@@ -322,7 +321,7 @@ export default function Contact() {
                 )}
               </div>
             </form>
-            </TiltCard3D>
+            </div>
           </div>
         </div>
       </div>

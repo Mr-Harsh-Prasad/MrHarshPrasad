@@ -9,7 +9,7 @@ import FilmGrain from '@/components/ui/FilmGrain';
 import ScrollProgress from '@/components/ui/ScrollProgress';
 import RevealEngine from '@/components/ui/RevealEngine';
 import SectionChoreographer from '@/components/ui/SectionChoreographer';
-import CinematicIntro from '@/components/ui/CinematicIntro';
+import CardPhysics from '@/components/ui/CardPhysics';
 import SakuraPetals from '@/components/ui/SakuraPetals';
 import EditorialNavbar from '@/components/ui/EditorialNavbar';
 
@@ -44,9 +44,6 @@ export default function ExperienceShell({ children }: { children: ReactNode }) {
           Skip to content
         </a>
 
-        {/* Title card (once per session, reduced-motion safe) */}
-        <CinematicIntro />
-
         {/* Persistent atmosphere */}
         <FilmGrain />
         <div className="noise-overlay" aria-hidden="true" />
@@ -59,6 +56,7 @@ export default function ExperienceShell({ children }: { children: ReactNode }) {
         {/* Scroll choreography */}
         <RevealEngine />
         <SectionChoreographer />
+        <CardPhysics />
 
         {children}
 

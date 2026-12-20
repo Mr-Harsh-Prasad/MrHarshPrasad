@@ -57,6 +57,9 @@ export default function SpotlightCard({
     el.style.setProperty('--my', `${(py * 100).toFixed(2)}%`);
     el.style.setProperty('--ry', `${((px - 0.5) * 2 * maxTilt).toFixed(2)}deg`);
     el.style.setProperty('--rx', `${((0.5 - py) * 2 * maxTilt).toFixed(2)}deg`);
+    el.style.setProperty('--px', (px * 2 - 1).toFixed(3));
+    el.style.setProperty('--py', (py * 2 - 1).toFixed(3));
+    el.style.setProperty('--tz', '18px');
   }, [maxTilt]);
 
   const handleMove = useCallback(
@@ -64,10 +67,19 @@ export default function SpotlightCard({
       if (event.pointerType === 'touch') return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       pending.current = { x: event.clientX, y: event.clientY };
+      if (ref.current) ref.current.dataset.cardHover = 'true';
       if (!frameRef.current) frameRef.current = requestAnimationFrame(apply);
     },
     [apply]
   );
+
+  const handleDown = useCallback(() => {
+    ref.current?.style.setProperty('--press', '1');
+  }, []);
+
+  const handleUp = useCallback(() => {
+    ref.current?.style.setProperty('--press', '0');
+  }, []);
 
   const handleLeave = useCallback(() => {
     const el = ref.current;
@@ -80,6 +92,11 @@ export default function SpotlightCard({
     el.style.setProperty('--ry', '0deg');
     el.style.setProperty('--mx', '50%');
     el.style.setProperty('--my', '50%');
+    el.style.setProperty('--px', '0');
+    el.style.setProperty('--py', '0');
+    el.style.setProperty('--tz', '0px');
+    el.style.setProperty('--press', '0');
+    delete el.dataset.cardHover;
   }, []);
 
   const Component = Tag as 'div';
@@ -89,6 +106,9 @@ export default function SpotlightCard({
       ref={ref}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
+      onPointerDown={handleDown}
+      onPointerUp={handleUp}
+      onPointerCancel={handleUp}
       className={`spotlight-card ${className}`}
       data-cursor-label={cursorLabel}
       style={style}

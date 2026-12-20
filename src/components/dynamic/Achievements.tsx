@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Award, Calendar, ExternalLink, Copy } from 'lucide-react';
-import TiltCard3D from '@/components/ui/TiltCard3D';
 import { fallbackAchievements } from '@/lib/fallback-content';
 
 interface Achievement {
@@ -100,12 +99,12 @@ export default function Achievements() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {achievements.map((ach) => (
-            <article key={ach.id} className="ach-card" data-choreo-item>
-              <TiltCard3D className="shiny-card relative overflow-hidden p-6 h-full">
+            <article key={ach.id} className="ach-card card-live" data-card="flip">
+              <div className="shiny-card relative overflow-hidden p-6 h-full">
               <div className="flex gap-6">
                 {/* Certificate Image */}
                 {ach.imageUrl && (
-                  <div className="relative w-32 h-32 md:w-40 md:h-40 flex-shrink-0 rounded-xl overflow-hidden bg-white/5 border border-white/10">
+                  <div data-card-parallax="media" className="relative w-32 h-32 md:w-40 md:h-40 flex-shrink-0 rounded-xl overflow-hidden bg-white/5 border border-white/10">
                     <Image
                       src={ach.imageUrl}
                       alt={ach.title}
@@ -118,8 +117,8 @@ export default function Achievements() {
 
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <Award className="w-5 h-5 text-lime-400" />
+                    <div className="flex items-center gap-2 mb-2" data-card-parallax="badge">
+                      <Award data-card-parallax="icon" className="w-5 h-5 text-lime-400" />
                       <h3 className="font-bold text-lg">{ach.title}</h3>
                     </div>
                     {ach.issuer && (
@@ -176,7 +175,7 @@ export default function Achievements() {
                   )}
                 </div>
               </div>
-              </TiltCard3D>
+              </div>
             </article>
           ))}
         </div>

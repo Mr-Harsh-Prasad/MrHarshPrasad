@@ -195,16 +195,20 @@ export default function ProjectShowcase() {
             const year = formatDate(project.endDate) || formatDate(project.startDate);
 
             return (
-              <SpotlightCard
+              <div
                 key={project.id}
-                as="article"
-                maxTilt={isWide ? 4 : 6}
-                cursorLabel="Open"
-                className={`project-card group h-full ${isWide ? 'md:col-span-2' : ''}`}
+                data-card="project"
+                className={`card-entrance ${isWide ? 'md:col-span-2' : ''}`}
               >
+                <SpotlightCard
+                  as="article"
+                  maxTilt={isWide ? 4 : 6}
+                  cursorLabel="Open"
+                  className="project-card group h-full"
+                >
                 <div className="flex h-full flex-col p-3">
                   {/* Media */}
-                  <div className={`project-card__media relative overflow-hidden rounded-[16px] ${isWide ? 'aspect-[21/9]' : 'aspect-[16/10]'}`}>
+                  <div data-card-parallax="media" className={`project-card__media relative overflow-hidden rounded-[16px] ${isWide ? 'aspect-[21/9]' : 'aspect-[16/10]'}`}>
                     {image ? (
                       <Image
                         src={image}
@@ -319,7 +323,8 @@ export default function ProjectShowcase() {
                     data-cursor-label="Open"
                   />
                 </div>
-              </SpotlightCard>
+                </SpotlightCard>
+              </div>
             );
           })}
         </div>

@@ -163,3 +163,51 @@ pre-existing warnings in untouched files remain), `next build` compiles in ~15 s
 failing at page-data collection on the missing `DATABASE_URL` in this sandbox, and the dev
 server renders the homepage. Still zero changes under `src/app/api/**`, `src/db/**`,
 `src/actions/**`, `drizzle/**`, `src/middleware.ts` or `src/app/admin/**`.
+
+## 8. Round 3 — new hero + live cards
+
+The hero was **discarded and rebuilt from zero**; nothing from the previous
+layout or its sculpture survives. `CinematicIntro` and `TiltCard3D` were deleted
+and the old hero CSS (`.cinematic-hero`, `.hero-atmosphere*`, `.hero-orbit*`,
+`.hero-lens-*`, `.hero-ticker*`, `.hero-hud-label`) was removed.
+
+### 8.1 Hero — "SIGNAL / PORTRAIT"
+
+| Piece | What it does |
+| --- | --- |
+| `src/components/dynamic/EditorialHero.tsx` | New layout: brand + live IST clock top bar, masked-word editorial headline, sub-copy, magnetic CTAs, telemetry HUD with animated level bars, corner brackets, vertical rails with a scroll-progress line, tech ticker. |
+| Opening sequence (GSAP, ~2.9 s) | 000→100 counter and a labelled anamorphic flare on a black curtain → three blinds lift with `expo.inOut` → headline words rise out of per-word masks with a 5° settle → bar items, HUD rows and brackets stagger in → the stage blooms through a circular `clip-path`. |
+| Scroll exit (scrubbed) | Headline line 1 skews up-left, line 2 down-right, sub-copy and HUD fade, the portrait dives toward the viewer, the monogram watermark sinks. |
+| `src/components/3d/HeroStage.tsx` | Rebuilt "scan portrait": ~19 000 surface-sampled particles (9 000 on mobile) that hold as a scatter cloud and then assemble onto a head-and-shoulders form, one draw call, custom GLSL points shader (per-point settle, breathing shimmer, pointer magnet). |
+| Scene | Near-black sculptural shell under the points, two cone volumes (volumetric beams), a shader floor with a scrolling grid + radial falloff, 340 drifting dust motes, a scanner sheet that travels up the body, a holographic base ring, portrait key/rim/fill lights in the admin accent colours, and the delicate instanced sakura field. |
+| `.glb` mount | Unchanged contract: `heroCenterpieceUrl` from `/admin` → HEAD probe → `useGLTF` → auto-centred and normalised to 2.6 units, gentle rotation; probe/parse failure or an empty URL falls back to the scan portrait. |
+
+### 8.2 Live cards — `src/components/ui/CardPhysics.tsx`
+
+Every card opts in with `data-card="<variant>"`; pointer physics additionally
+needs the `card-live` class. Entrances and hover both write the same CSS custom
+properties (`--op/--ty/--s/--rx/--ry/--tz/--px/--py`), so GSAP and the pointer
+loop never fight over `transform`.
+
+| Section | Variant | Entrance | Hover |
+| --- | --- | --- | --- |
+| Skills | `tilt` | rotateY −18° / rotateX 10° / 84 px rise / blur 12→0, staggered | 9° pointer tilt, 26 px lift, spotlight, border beam, icon + chip parallax |
+| Experience | `wipe` | rotateY 12° / 30 px rise / blur 8→0, staggered | tilt + lift, logo and badge parallax |
+| Education | `lift` | 96 px rise / scale .9 / blur 16→0 | tilt + lift, logo/badge parallax |
+| Achievements | `flip` | rotateX 34° hinge out of the page / blur 10→0 | tilt + lift, certificate parallax |
+| Projects | `project` (wrapper) | 90 px rise / scale .94 / blur 14→0 | existing `SpotlightCard` tilt + glare + ring, now with `--press` and media parallax |
+| Contact | `panel` | 56 px rise / scale .97 / blur 12→0 | panel tilt + lift, tile icons shift and brighten |
+
+Details: 3.4 s rotating conic border beam masked to a 1 px ring, `screen`-blended
+spotlight under the cursor, `--press` scale on pointer-down, `data-card-hover`
+drives the reveal, idle cards are skipped by the rAF loop (no style writes), and
+every card is animated once via `ScrollTrigger` (`once: true`). Cards fetched
+after mount are picked up by a `MutationObserver`.
+
+Degradation: touch keeps only the fade + rise (3D tilt, blur, beam and glare are
+CSS-disabled), and `prefers-reduced-motion` skips the engine entirely — content
+is visible immediately.
+
+`SectionChoreographer` was slimmed to section-level work only (heading drift,
+experience rail scrub, node pops, skill-chip cascade) because cards now own
+their own motion.
