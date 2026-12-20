@@ -3153,6 +3153,9 @@ html[data-admin='true'] .scroll-rail { display: none; }
 }
 
 
+/* Nested cards (contact tiles) keep the tighter radius of their container. */
+.contact-panel .card-live { border-radius: 14px; }
+
 /* Entrance-only wrapper (used by project cards, which own their own tilt). */
 .card-entrance {
   --ty: 0px;

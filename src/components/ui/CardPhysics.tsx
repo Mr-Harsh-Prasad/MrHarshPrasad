@@ -253,10 +253,12 @@ export default function CardPhysics() {
 
     const scan = () => {
       const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-card]'));
+      let added = 0;
 
       cards.forEach((el, index) => {
         if (seen.has(el)) return;
         seen.add(el);
+        added += 1;
 
         const variant = (el.dataset.card || 'tilt') as Variant;
 
@@ -267,29 +269,36 @@ export default function CardPhysics() {
 
         if (!isTouch) bindPointer(el);
 
-        /* Set the starting state immediately so nothing flashes in at full size. */
-        if (!isTouch) {
-          gsap.set(el, ENTRANCES[variant]?.from ?? ENTRANCES.tilt.from);
+        const start = () => {
+          playEntrance(el, variant, index, isTouch);
+          window.setTimeout(() => {
+            el.dataset.cardReady = 'true';
+            /* hand transform control back to the live physics */
+            gsap.set(el, { clearProps: 'filter' });
+          }, 1150 + (index % 4) * 70);
+        };
+
+        /* Cards already on screen animate immediately — no dead invisible cards. */
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.94 && rect.bottom > 0) {
+          start();
+          return;
         }
 
-        const trigger = ScrollTrigger.create({
-          trigger: el,
-          start: 'top 92%',
-          once: true,
-          onEnter: () => {
-            playEntrance(el, variant, index, isTouch);
-            window.setTimeout(() => {
-              el.dataset.cardReady = 'true';
-              /* hand transform control back to the live physics */
-              gsap.set(el, { clearProps: 'filter' });
-            }, 1150 + (index % 4) * 70);
-          },
-        });
+        /* Off-screen cards get their hidden start state only now. */
+        gsap.set(el, ENTRANCES[variant]?.from ?? ENTRANCES.tilt.from);
 
-        triggers.push(trigger);
+        triggers.push(
+          ScrollTrigger.create({
+            trigger: el,
+            start: 'top 92%',
+            once: true,
+            onEnter: start,
+          })
+        );
       });
 
-      ScrollTrigger.refresh();
+      if (added > 0) ScrollTrigger.refresh();
     };
 
     const scheduleScan = (delay: number) => {

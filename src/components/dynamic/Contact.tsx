@@ -159,7 +159,7 @@ export default function Contact() {
               <div>
               <a
                 href={`mailto:${contactInfo.email}`}
-                className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
+                data-card="lift" className="card-live flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
               >
                 <div data-card-parallax="icon" className="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center group-hover:bg-lime-400/20 transition-colors">
                   <Mail className="w-6 h-6 text-lime-400" />
@@ -177,7 +177,7 @@ export default function Contact() {
                   href={contactInfo.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
+                  data-card="lift" className="card-live flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
                 >
                   <div data-card-parallax="icon" className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">
                     <GitBranch className="w-6 h-6 text-gray-400 group-hover:text-white transition-colors" />
@@ -196,7 +196,7 @@ export default function Contact() {
                   href={contactInfo.linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
+                  data-card="lift" className="card-live flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
                 >
                   <div data-card-parallax="icon" className="w-12 h-12 rounded-xl bg-blue-600/10 flex items-center justify-center">
                     <Link className="w-6 h-6 text-blue-400" />
@@ -215,7 +215,7 @@ export default function Contact() {
                   href={contactInfo.twitterUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
+                  data-card="lift" className="card-live flex items-center gap-4 p-4 glass rounded-xl group hover:border-lime-400/30 transition-all"
                 >
                   <div data-card-parallax="icon" className="w-12 h-12 rounded-xl bg-sky-500/10 flex items-center justify-center">
                     <MessageSquare className="w-6 h-6 text-sky-400" />
