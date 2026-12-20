@@ -355,7 +355,7 @@ function ScanPortrait({
       uniforms: {
         uProgress: { value: 0 },
         uTime: { value: 0 },
-        uSize: { value: compact ? 2.2 : 2.6 },
+        uSize: { value: compact ? 0.024 : 0.03 },
         uPixelRatio: { value: Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, 2) },
         uPointer: { value: new THREE.Vector2(0, 0) },
         uAccent: { value: new THREE.Color(accent) },
