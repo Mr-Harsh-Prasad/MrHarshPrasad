@@ -27,16 +27,6 @@ const formatDate = (dateStr: string | null) => {
   return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
 };
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.15 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, x: -30 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
-};
-
 export default function Experience() {
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -63,8 +53,9 @@ export default function Experience() {
 
   if (isLoading) {
     return (
-      <section id="experience" className="section relative">
+      <section id="experience" data-choreo="experience" className="section relative">
         <div className="bg-code-theme" />
+      <div className="light-sweep" aria-hidden="true" />
         <div className="container relative z-10">
           <div className="mb-16 lg:mb-20 animate-pulse">
             <div className="h-4 w-32 bg-white/10 rounded mb-4" />
@@ -89,10 +80,10 @@ export default function Experience() {
   if (!experiences.length) return null;
 
   return (
-    <section id="experience" className="section relative">
+    <section id="experience" data-choreo="experience" className="section relative">
       <div className="bg-code-theme" />
       
-      <div className="container relative z-10" data-reveal="depth">
+      <div className="container relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -101,27 +92,19 @@ export default function Experience() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Experience</span>
-          <h2 className="section-title gradient-text depth-text">Professional Journey</h2>
+          <h2 className="section-title fluid-heading depth-text heading-godray fluid-heading--alt">Professional Journey</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             Companies and roles that have shaped my career in software engineering.
           </p>
         </motion.div>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          className="space-y-6 lg:space-y-8"
-        >
+        <div className="relative space-y-6 lg:space-y-8">
+          <div className="exp-rail" aria-hidden="true" />
           {experiences.map((exp, index) => (
-            <motion.article
-              key={exp.id}
-              variants={itemVariants}
-            >
+            <article key={exp.id} className="exp-card" data-choreo-item>
               <TiltCard3D maxTilt={4} className="shiny-card relative p-6 lg:p-8">
               {/* Timeline Dot */}
-              <div className="absolute left-0 top-8 w-4 h-4 rounded-full bg-lime-400 border-4 border-black z-10" />
+              <div className="exp-dot absolute left-0 top-8 w-4 h-4 rounded-full bg-lime-400 border-4 border-black z-10" />
               <div className="absolute left-2 top-12 bottom-0 w-0.5 bg-white/10" style={{ display: index === experiences.length - 1 ? 'none' : 'block' }} />
 
               <div className="pl-8 lg:pl-20">
@@ -199,9 +182,9 @@ export default function Experience() {
                 )}
               </div>
               </TiltCard3D>
-            </motion.article>
+            </article>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

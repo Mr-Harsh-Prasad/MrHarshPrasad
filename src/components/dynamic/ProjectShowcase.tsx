@@ -128,7 +128,8 @@ export default function ProjectShowcase() {
   if (isLoading) {
     return (
       <section id="projects" className="section relative py-24 lg:py-32">
-        <div className="container relative z-10">
+        <div className="light-sweep" aria-hidden="true" />
+      <div className="container relative z-10">
           <div className="mb-16 animate-pulse lg:mb-20">
             <div className="mb-4 h-3 w-32 rounded-full bg-white/10" />
             <div className="h-10 w-64 rounded-xl bg-white/10" />
@@ -149,7 +150,7 @@ export default function ProjectShowcase() {
   const displayProjects = featuredProjects.length > 0 ? featuredProjects : projects;
 
   return (
-    <section ref={sectionRef} id="projects" className="section relative py-24 lg:py-32">
+    <section ref={sectionRef} id="projects" data-choreo="projects" className="section relative py-24 lg:py-32">
       {/* Section atmosphere */}
       <div
         className="pointer-events-none absolute inset-0 -z-10"
@@ -167,7 +168,7 @@ export default function ProjectShowcase() {
               as="h2"
               text="Selected Work"
               play="scroll"
-              className="section-title gradient-text depth-text block text-[clamp(2.4rem,5vw,4.2rem)]"
+              className="section-title fluid-heading depth-text heading-godray block text-[clamp(2.4rem,5vw,4.2rem)]"
               stagger={0.08}
             />
             <p className="mt-5 max-w-xl text-white/45">

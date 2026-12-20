@@ -24,16 +24,6 @@ const getIcon = (iconName: string | null) => {
   return iconMap[iconName] || Code2;
 };
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
-};
-
 export default function Skills() {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,8 +50,9 @@ export default function Skills() {
 
   if (isLoading) {
     return (
-      <section id="skills" className="section relative">
+      <section id="skills" data-choreo="skills" className="section relative">
         <div className="bg-code-theme" />
+      <div className="light-sweep" aria-hidden="true" />
         <div className="container relative z-10">
           <div className="mb-16 lg:mb-20 animate-pulse">
             <div className="h-4 w-32 bg-white/10 rounded mb-4" />
@@ -88,10 +79,10 @@ export default function Skills() {
   if (!skills.length) return null;
 
   return (
-    <section id="skills" className="section relative">
+    <section id="skills" data-choreo="skills" className="section relative">
       <div className="bg-code-theme" />
       
-      <div className="container relative z-10" data-reveal="depth">
+      <div className="container relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -100,26 +91,17 @@ export default function Skills() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Skills</span>
-          <h2 className="section-title gradient-text depth-text">Technical Stack</h2>
+          <h2 className="section-title fluid-heading depth-text heading-godray">Technical Stack</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             Technologies and tools I work with to build modern web applications.
           </p>
         </motion.div>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {skills.map((skill) => {
             const Icon = getIcon(skill.icon);
             return (
-              <motion.article
-                key={skill.id}
-                variants={itemVariants}
-              >
+              <article key={skill.id} className="skill-card" data-choreo-item>
                 <TiltCard3D
                   className="shiny-card p-6 h-full"
                   style={{ borderColor: skill.color ? `${skill.color}40` : 'transparent' }}
@@ -149,10 +131,10 @@ export default function Skills() {
                     ))}
                   </div>
                 </TiltCard3D>
-              </motion.article>
+              </article>
             );
           })}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

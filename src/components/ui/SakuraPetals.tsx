@@ -14,20 +14,18 @@ interface PetalConfig {
   blurred?: boolean;
 }
 
-// 12 sparse, cinematic cherry blossom petals across varied depths & speeds
+// 9 whisper-light petals: varied depth, long slow falls, wide gentle sways.
+// Sizes stay tiny (5-10px) so they read as blossom, never as leaves.
 const PETALS: PetalConfig[] = [
-  { id: 1, left: '6%', size: 13, color: '#fbcfe8', opacity: 0.58, fallDuration: '19s', swayDuration: '6.5s', tumbleDuration: '7.5s', delay: '-4s', swayDistance: '38px' },
-  { id: 2, left: '14%', size: 10, color: '#f9a8d4', opacity: 0.42, fallDuration: '24s', swayDuration: '7.2s', tumbleDuration: '9.0s', delay: '-14s', swayDistance: '28px', blurred: true },
-  { id: 3, left: '23%', size: 15, color: '#f472b6', opacity: 0.52, fallDuration: '17s', swayDuration: '5.8s', tumbleDuration: '6.8s', delay: '-9s', swayDistance: '44px' },
-  { id: 4, left: '33%', size: 11, color: '#fbcfe8', opacity: 0.65, fallDuration: '21s', swayDuration: '6.9s', tumbleDuration: '8.2s', delay: '-17s', swayDistance: '32px' },
-  { id: 5, left: '42%', size: 9, color: '#f9a8d4', opacity: 0.38, fallDuration: '26s', swayDuration: '8.1s', tumbleDuration: '10.2s', delay: '-6s', swayDistance: '24px', blurred: true },
-  { id: 6, left: '51%', size: 14, color: '#fbcfe8', opacity: 0.62, fallDuration: '18s', swayDuration: '6.2s', tumbleDuration: '7.1s', delay: '-12s', swayDistance: '40px' },
-  { id: 7, left: '60%', size: 12, color: '#f472b6', opacity: 0.48, fallDuration: '22s', swayDuration: '7.4s', tumbleDuration: '8.6s', delay: '-2s', swayDistance: '34px' },
-  { id: 8, left: '68%', size: 16, color: '#f9a8d4', opacity: 0.72, fallDuration: '16s', swayDuration: '5.5s', tumbleDuration: '6.4s', delay: '-11s', swayDistance: '46px' },
-  { id: 9, left: '76%', size: 10, color: '#fbcfe8', opacity: 0.4, fallDuration: '25s', swayDuration: '7.8s', tumbleDuration: '9.4s', delay: '-19s', swayDistance: '26px', blurred: true },
-  { id: 10, left: '84%', size: 13, color: '#f9a8d4', opacity: 0.6, fallDuration: '20s', swayDuration: '6.4s', tumbleDuration: '7.8s', delay: '-7s', swayDistance: '36px' },
-  { id: 11, left: '91%', size: 11, color: '#f472b6', opacity: 0.46, fallDuration: '23s', swayDuration: '7.0s', tumbleDuration: '8.4s', delay: '-15s', swayDistance: '30px' },
-  { id: 12, left: '96%', size: 14, color: '#fbcfe8', opacity: 0.54, fallDuration: '18.5s', swayDuration: '6.1s', tumbleDuration: '7.3s', delay: '-10s', swayDistance: '38px' },
+  { id: 1, left: '7%', size: 8, color: '#fbcfe8', opacity: 0.4, fallDuration: '34s', swayDuration: '11s', tumbleDuration: '14s', delay: '-6s', swayDistance: '26px' },
+  { id: 2, left: '16%', size: 6, color: '#f9a8d4', opacity: 0.3, fallDuration: '41s', swayDuration: '13s', tumbleDuration: '17s', delay: '-22s', swayDistance: '18px', blurred: true },
+  { id: 3, left: '27%', size: 9, color: '#f472b6', opacity: 0.36, fallDuration: '31s', swayDuration: '10s', tumbleDuration: '12s', delay: '-14s', swayDistance: '30px' },
+  { id: 4, left: '38%', size: 7, color: '#fbcfe8', opacity: 0.44, fallDuration: '37s', swayDuration: '12s', tumbleDuration: '15s', delay: '-27s', swayDistance: '22px' },
+  { id: 5, left: '49%', size: 5, color: '#f9a8d4', opacity: 0.26, fallDuration: '46s', swayDuration: '15s', tumbleDuration: '19s', delay: '-9s', swayDistance: '16px', blurred: true },
+  { id: 6, left: '61%', size: 8, color: '#fbcfe8', opacity: 0.38, fallDuration: '33s', swayDuration: '10.5s', tumbleDuration: '13s', delay: '-19s', swayDistance: '28px' },
+  { id: 7, left: '72%', size: 7, color: '#f472b6', opacity: 0.32, fallDuration: '39s', swayDuration: '12.5s', tumbleDuration: '16s', delay: '-3s', swayDistance: '20px', blurred: true },
+  { id: 8, left: '83%', size: 10, color: '#f9a8d4', opacity: 0.42, fallDuration: '29s', swayDuration: '9.5s', tumbleDuration: '11s', delay: '-31s', swayDistance: '32px' },
+  { id: 9, left: '93%', size: 6, color: '#fbcfe8', opacity: 0.28, fallDuration: '44s', swayDuration: '14s', tumbleDuration: '18s', delay: '-12s', swayDistance: '18px', blurred: true },
 ];
 
 export default function SakuraPetals() {
@@ -63,7 +61,7 @@ export default function SakuraPetals() {
               className="sakura-petal-tumble"
               style={{
                 opacity: petal.opacity,
-                filter: petal.blurred ? 'blur(1px)' : 'drop-shadow(0 2px 6px rgba(244,114,182,0.18))',
+                filter: petal.blurred ? 'blur(1.6px)' : 'drop-shadow(0 1px 4px rgba(244,114,182,0.12))',
                 animationDuration: petal.tumbleDuration,
                 animationDelay: petal.delay,
               }}

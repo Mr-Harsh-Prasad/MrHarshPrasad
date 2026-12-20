@@ -28,16 +28,6 @@ const formatDate = (dateStr: string | null) => {
   return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
 };
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.15 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
-};
-
 export default function Education() {
   const [educations, setEducations] = useState<Education[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,8 +54,9 @@ export default function Education() {
 
   if (isLoading) {
     return (
-      <section id="education" className="section relative">
+      <section id="education" data-choreo="education" className="section relative">
         <div className="bg-code-theme" />
+      <div className="light-sweep" aria-hidden="true" />
         <div className="container relative z-10">
           <div className="mb-16 lg:mb-20 animate-pulse">
             <div className="h-4 w-32 bg-white/10 rounded mb-4" />
@@ -93,10 +84,10 @@ export default function Education() {
   if (!educations.length) return null;
 
   return (
-    <section id="education" className="section relative">
+    <section id="education" data-choreo="education" className="section relative">
       <div className="bg-code-theme" />
       
-      <div className="container relative z-10" data-reveal="depth">
+      <div className="container relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -105,24 +96,15 @@ export default function Education() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Education</span>
-          <h2 className="section-title gradient-text depth-text">Academic Background</h2>
+          <h2 className="section-title fluid-heading depth-text heading-godray fluid-heading--deep">Academic Background</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             Formal education and continuous learning that built my technical foundation.
           </p>
         </motion.div>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          className="space-y-6 lg:space-y-8"
-        >
+        <div className="space-y-6 lg:space-y-8">
           {educations.map((edu, _index) => (
-            <motion.article
-              key={edu.id}
-              variants={itemVariants}
-            >
+            <article key={edu.id} className="edu-card" data-choreo-item>
               <TiltCard3D maxTilt={4} className="shiny-card p-6 lg:p-8">
               <div className="flex flex-col lg:flex-row gap-6">
                 {edu.institutionLogoUrl && (
@@ -187,9 +169,9 @@ export default function Education() {
                 </div>
               </div>
               </TiltCard3D>
-            </motion.article>
+            </article>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

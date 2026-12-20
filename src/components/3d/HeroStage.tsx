@@ -16,7 +16,7 @@ interface HeroStageProps {
   accentColor?: string;
   secondaryColor?: string;
   reducedMotion?: boolean;
-  /** Optional .glb mount — if the file is missing the procedural sculpture is used. */
+  /** Optional .glb mount — if the file is missing the human bust fallback is used. */
   modelUrl?: string;
   className?: string;
 }
@@ -89,208 +89,289 @@ function ModelMount({ url, fallback }: { url: string; fallback: React.ReactNode 
 }
 
 /* ------------------------------------------------------------------ */
-/*  Procedural metallic sculpture                                      */
+/*  Stylized human bust — the default mount until a .glb is provided   */
 /* ------------------------------------------------------------------ */
 
-function Sculpture({
-  accentColor,
-  secondaryColor,
-  reducedMotion,
-}: {
+interface HumanBustProps {
   accentColor: string;
   secondaryColor: string;
   reducedMotion: boolean;
-}) {
-  const groupRef = useRef<THREE.Group>(null);
-  const knotRef = useRef<THREE.Mesh>(null);
-  const shellRef = useRef<THREE.Mesh>(null);
-  const ringsRef = useRef<THREE.Group>(null);
-  const shardsRef = useRef<THREE.Group>(null);
+}
 
-  const knotGeo = useMemo(() => new THREE.TorusKnotGeometry(0.74, 0.2, 190, 26, 2, 3), []);
-  const shellGeo = useMemo(() => new THREE.IcosahedronGeometry(1.62, 1), []);
-  const shellGeoInner = useMemo(() => new THREE.OctahedronGeometry(1.18, 0), []);
-  const coreGeo = useMemo(() => new THREE.IcosahedronGeometry(0.26, 1), []);
-  const ringGeo = useMemo(() => new THREE.TorusGeometry(1, 0.0035, 8, 128), []);
-  const shardGeo = useMemo(() => new THREE.TetrahedronGeometry(0.09, 0), []);
+/**
+ * A clean, classical-meets-cyber portrait bust built from primitives:
+ * tapered plinth → shirt-covered shoulders → neck → skull/jaw → features → hair.
+ *
+ * Proportions follow a rough canonical head (skull ≈ 1.0 unit, shoulders ≈ 2.6
+ * heads wide), so the silhouette reads as a person rather than an abstract form.
+ * Everything is disposed on unmount, and the whole group is replaced the moment
+ * a `.glb` is supplied through the admin `heroCenterpieceUrl` field.
+ */
+function HumanBust({ accentColor, secondaryColor, reducedMotion }: HumanBustProps) {
+  const rootRef = useRef<THREE.Group>(null);
+  const headRef = useRef<THREE.Group>(null);
+  const chestRef = useRef<THREE.Group>(null);
+  const haloRef = useRef<THREE.Group>(null);
 
-  const metalMat = useMemo(
+  /* ── Torso: a lathed bust silhouette (waist → shoulders → neck) ── */
+  const torsoGeo = useMemo(() => {
+    const profile: [number, number][] = [
+      [0.26, -0.48],
+      [0.44, -0.55],
+      [0.72, -0.62],
+      [0.93, -0.7],
+      [1.1, -0.78],
+      [1.19, -0.88],
+      [1.22, -1.0],
+      [1.18, -1.14],
+      [1.1, -1.3],
+      [1.0, -1.47],
+      [0.9, -1.64],
+      [0.82, -1.8],
+      [0.78, -1.93],
+    ];
+    return new THREE.LatheGeometry(
+      profile.map(([radius, y]) => new THREE.Vector2(radius, y)),
+      96
+    );
+  }, []);
+
+  /* ── Head + features ── */
+  const skullGeo = useMemo(() => new THREE.SphereGeometry(0.5, 64, 48), []);
+  const jawGeo = useMemo(() => new THREE.SphereGeometry(0.34, 48, 32), []);
+  const chinGeo = useMemo(() => new THREE.SphereGeometry(0.12, 24, 18), []);
+  const neckGeo = useMemo(() => new THREE.CylinderGeometry(0.205, 0.285, 0.46, 32), []);
+  const noseGeo = useMemo(() => new THREE.ConeGeometry(0.05, 0.18, 24), []);
+  const browGeo = useMemo(() => new THREE.BoxGeometry(0.32, 0.04, 0.09), []);
+  const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.05, 20, 16), []);
+  const earGeo = useMemo(() => new THREE.SphereGeometry(0.095, 20, 16), []);
+
+  /* ── Base ── */
+  const plinthGeo = useMemo(() => new THREE.CylinderGeometry(0.78, 0.88, 0.14, 64), []);
+  const plinthRingGeo = useMemo(() => new THREE.TorusGeometry(0.8, 0.006, 8, 96), []);
+  const haloGeo = useMemo(() => new THREE.TorusGeometry(1.58, 0.004, 8, 128), []);
+
+  /* ── Hair ── */
+  const hairCapGeo = useMemo(
+    () => new THREE.SphereGeometry(0.53, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.34),
+    []
+  );
+  const hairMassGeo = useMemo(() => new THREE.SphereGeometry(0.2, 24, 18), []);
+
+  /* ── Materials: ivory plaster, graphite hair, brushed base ── */
+  const plasterMat = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: '#c9ced8',
-        metalness: 0.96,
-        roughness: 0.22,
-        clearcoat: 1,
-        clearcoatRoughness: 0.22,
+        color: '#e7dfd2',
+        roughness: 0.6,
+        metalness: 0.1,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.68,
         emissive: new THREE.Color(accentColor),
-        emissiveIntensity: 0.05,
+        emissiveIntensity: 0.012,
       }),
     [accentColor]
   );
 
-  const wireMat = useMemo(
+  const hairMat = useMemo(
     () =>
-      new THREE.MeshBasicMaterial({
-        color: accentColor,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.2,
-        toneMapped: false,
-      }),
-    [accentColor]
-  );
-
-  const ghostMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: secondaryColor,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.1,
-        toneMapped: false,
-      }),
-    [secondaryColor]
-  );
-
-  const coreMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: accentColor, toneMapped: false }),
-    [accentColor]
-  );
-
-  const ringMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: accentColor,
-        transparent: true,
-        opacity: 0.35,
-        toneMapped: false,
-      }),
-    [accentColor]
-  );
-
-  const ringMatAlt = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: secondaryColor,
-        transparent: true,
-        opacity: 0.22,
-        toneMapped: false,
-      }),
-    [secondaryColor]
-  );
-
-  const shardMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#ffffff',
-        metalness: 0.9,
-        roughness: 0.2,
-        emissive: new THREE.Color(accentColor),
-        emissiveIntensity: 0.35,
-      }),
-    [accentColor]
-  );
-
-  useEffect(() => {
-    return () => {
-      [knotGeo, shellGeo, shellGeoInner, coreGeo, ringGeo, shardGeo].forEach((g) => g.dispose());
-      [metalMat, wireMat, ghostMat, coreMat, ringMat, ringMatAlt, shardMat].forEach((m) => m.dispose());
-    };
-  }, [
-    knotGeo,
-    shellGeo,
-    shellGeoInner,
-    coreGeo,
-    ringGeo,
-    shardGeo,
-    metalMat,
-    wireMat,
-    ghostMat,
-    coreMat,
-    ringMat,
-    ringMatAlt,
-    shardMat,
-  ]);
-
-  const shards = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, index) => {
-        const angle = (index / 7) * Math.PI * 2;
-        const radius = 1.85 + (index % 3) * 0.22;
-        return {
-          position: [
-            Math.cos(angle) * radius,
-            Math.sin(angle * 1.6) * 0.85,
-            Math.sin(angle) * radius,
-          ] as [number, number, number],
-          rotation: [angle, angle * 0.5, angle * 0.2] as [number, number, number],
-          scale: 0.7 + (index % 4) * 0.22,
-        };
+      new THREE.MeshPhysicalMaterial({
+        color: '#131117',
+        roughness: 0.36,
+        metalness: 0.48,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.3,
       }),
     []
   );
 
-  useFrame((state, delta) => {
-    const t = state.clock.elapsedTime;
-    const dt = Math.min(delta, 0.05);
-    if (reducedMotion) return;
+  const plinthMat = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: '#191a20', roughness: 0.3, metalness: 0.92 }),
+    []
+  );
 
-    if (knotRef.current) {
-      knotRef.current.rotation.x = t * 0.16;
-      knotRef.current.rotation.y = t * 0.24;
+  const eyeMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#2b2723',
+        roughness: 0.45,
+        metalness: 0.1,
+      }),
+    []
+  );
+
+  const lipMat = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: '#cbb2a4',
+        roughness: 0.52,
+        metalness: 0.06,
+        clearcoat: 0.3,
+      }),
+    []
+  );
+
+  const accentMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.4, toneMapped: false }),
+    [accentColor]
+  );
+
+  const secondaryMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: secondaryColor, transparent: true, opacity: 0.2, toneMapped: false }),
+    [secondaryColor]
+  );
+
+  useEffect(() => {
+    return () => {
+      [
+        torsoGeo,
+        skullGeo,
+        jawGeo,
+        chinGeo,
+        neckGeo,
+        noseGeo,
+        browGeo,
+        eyeGeo,
+        earGeo,
+        plinthGeo,
+        plinthRingGeo,
+        haloGeo,
+        hairCapGeo,
+        hairMassGeo,
+      ].forEach((geo) => geo.dispose());
+      [plasterMat, hairMat, plinthMat, eyeMat, lipMat, accentMat, secondaryMat].forEach((mat) =>
+        mat.dispose()
+      );
+    };
+  }, [
+    torsoGeo,
+    skullGeo,
+    jawGeo,
+    chinGeo,
+    neckGeo,
+    noseGeo,
+    browGeo,
+    eyeGeo,
+    earGeo,
+    plinthGeo,
+    plinthRingGeo,
+    haloGeo,
+    hairCapGeo,
+    hairMassGeo,
+    plasterMat,
+    hairMat,
+    plinthMat,
+    eyeMat,
+    lipMat,
+    accentMat,
+    secondaryMat,
+  ]);
+
+  /* Wavy hair built from a cap plus soft, blended volumes (no "grape" clusters). */
+  const hairVolumes = useMemo(
+    () =>
+      [
+        /* fringe — soft lobes that overlap the hairline so it never reads as a helmet rim */
+        { p: [-0.24, 0.32, 0.34], s: [0.42, 0.2, 0.28], r: [0.3, 0.2, 0.35] },
+        { p: [-0.05, 0.335, 0.38], s: [0.46, 0.21, 0.3], r: [0.35, 0.05, 0.1] },
+        { p: [0.14, 0.325, 0.36], s: [0.4, 0.2, 0.27], r: [0.3, -0.1, -0.15] },
+        { p: [0.3, 0.3, 0.28], s: [0.34, 0.22, 0.26], r: [0.2, -0.2, -0.4] },
+        { p: [-0.36, 0.3, 0.22], s: [0.3, 0.24, 0.26], r: [0.1, 0.3, 0.5] },
+        /* crown waves */
+        { p: [-0.08, 0.44, 0.16], s: [0.64, 0.32, 0.48], r: [0.2, 0.1, 0.18] },
+        { p: [0.16, 0.43, 0.08], s: [0.58, 0.3, 0.44], r: [-0.15, -0.1, -0.2] },
+        { p: [0.02, 0.47, -0.12], s: [0.72, 0.34, 0.6], r: [0.1, 0, 0] },
+        { p: [0, 0.1, -0.2], s: [1.55, 1.45, 1.25], r: [0.05, 0.2, 0] },
+        { p: [-0.16, 0.02, -0.24], s: [1.15, 1.05, 0.9], r: [0.1, 0, 0.35] },
+        { p: [0.16, 0.04, -0.22], s: [1.05, 0.95, 0.85], r: [-0.1, 0, -0.3] },
+        { p: [-0.43, 0.06, 0.04], s: [0.34, 0.62, 0.4], r: [0, 0.12, 0.18] },
+        { p: [0.43, 0.06, 0.04], s: [0.34, 0.62, 0.4], r: [0, -0.12, -0.18] },
+      ] as { p: [number, number, number]; s: [number, number, number]; r: [number, number, number] }[],
+    []
+  );
+
+  useFrame((state) => {
+    if (reducedMotion) return;
+    const t = state.clock.elapsedTime;
+
+    // Barely-there life: slow glance, quiet breathing, floating base.
+    if (headRef.current) {
+      headRef.current.rotation.y = Math.sin(t * 0.3) * 0.07;
+      headRef.current.rotation.x = Math.sin(t * 0.22 + 1.1) * 0.026;
+      headRef.current.rotation.z = Math.sin(t * 0.17) * 0.01;
     }
-    if (shellRef.current) {
-      shellRef.current.rotation.y = -t * 0.08;
-      shellRef.current.rotation.x = Math.sin(t * 0.25) * 0.14;
+    if (chestRef.current) {
+      chestRef.current.scale.set(1, 1 + Math.sin(t * 0.8) * 0.005, 1);
     }
-    if (ringsRef.current) {
-      ringsRef.current.rotation.z = t * 0.12;
-      ringsRef.current.rotation.x = Math.sin(t * 0.3) * 0.3;
+    if (rootRef.current) {
+      rootRef.current.position.y = -0.06 + Math.sin(t * 0.5) * 0.01;
     }
-    if (shardsRef.current) {
-      shardsRef.current.rotation.y = t * 0.17;
-      shardsRef.current.children.forEach((child, index) => {
-        child.rotation.x += dt * (0.2 + index * 0.03);
-        child.rotation.z += dt * 0.15;
-      });
-    }
-    if (groupRef.current) {
-      groupRef.current.position.y = Math.sin(t * 0.7) * 0.06;
+    if (haloRef.current) {
+      haloRef.current.rotation.z = t * 0.045;
     }
   });
 
   return (
-    <group ref={groupRef}>
-      {/* Inner glowing reactor */}
-      <mesh geometry={coreGeo} material={coreMat} />
-      <pointLight color={accentColor} intensity={9} distance={7} decay={2} />
-
-      {/* Metallic knot */}
-      <mesh ref={knotRef} geometry={knotGeo} material={metalMat} />
-
-      {/* Wireframe containment shells */}
-      <mesh ref={shellRef} geometry={shellGeo} material={wireMat} scale={1.02} />
-      <mesh geometry={shellGeoInner} material={ghostMat} rotation={[0.4, 0.7, 0.2]} />
-
-      {/* Orbital rings */}
-      <group ref={ringsRef} rotation={[1.15, 0.2, 0]}>
-        <mesh geometry={ringGeo} material={ringMat} scale={1.78} />
-        <mesh geometry={ringGeo} material={ringMatAlt} scale={2.12} rotation={[0.9, 0.5, 0.2]} />
-        <mesh geometry={ringGeo} scale={2.42} rotation={[-0.7, 1.1, 0.4]}>
-          <meshBasicMaterial color={accentColor} transparent opacity={0.16} toneMapped={false} />
-        </mesh>
+    <group ref={rootRef} position={[0, -0.06, 0]}>
+      {/* Studio halo behind the head */}
+      <group ref={haloRef} position={[0, -0.3, -1.1]}>
+        <mesh geometry={haloGeo} material={secondaryMat} rotation={[0.06, 0, 0]} />
+        <mesh geometry={haloGeo} material={accentMat} scale={1.1} rotation={[0.06, 0, 0.7]} />
       </group>
 
-      {/* Floating metallic shards */}
-      <group ref={shardsRef}>
-        {shards.map((shard, index) => (
+      {/* Practical lights inside the sculpture for a lit-from-within feel */}
+      <pointLight color={accentColor} intensity={2.6} distance={4} decay={2} position={[0, 0.2, -0.85]} />
+      <pointLight color="#fff3e2" intensity={2.2} distance={3.4} decay={2} position={[0.5, 0.5, 1.4]} />
+
+      {/* ── Chest / shoulders (lathed, flattened front-to-back) ── */}
+      <group ref={chestRef}>
+        <mesh geometry={torsoGeo} material={plasterMat} scale={[1, 1, 0.66]} />
+
+        {/* Plinth */}
+        <mesh geometry={plinthGeo} material={plinthMat} position={[0, -1.95, 0]} />
+        <mesh geometry={plinthRingGeo} material={accentMat} position={[0, -1.9, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      </group>
+
+      {/* ── Neck ── */}
+      <mesh geometry={neckGeo} material={plasterMat} position={[0, -0.5, -0.01]} />
+
+      {/* ── Head ── */}
+      <group ref={headRef} position={[0, 0.215, 0]} scale={1.06}>
+        {/* Cranium, jaw, chin */}
+        <mesh geometry={skullGeo} material={plasterMat} scale={[0.88, 1.03, 0.93]} />
+        <mesh geometry={jawGeo} material={plasterMat} position={[0, -0.17, 0.03]} scale={[0.82, 0.68, 0.86]} />
+        <mesh geometry={chinGeo} material={plasterMat} position={[0, -0.31, 0.17]} scale={[1, 0.8, 0.9]} />
+
+        {/* Brow, nose, lips */}
+        <mesh geometry={eyeGeo} material={plasterMat} position={[0, 0.155, 0.385]} rotation={[-0.1, 0, 0]} scale={[3.4, 0.6, 1.5]} />
+        <mesh geometry={noseGeo} material={plasterMat} position={[0, -0.015, 0.455]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.8]} />
+        <mesh geometry={eyeGeo} material={lipMat} position={[0, -0.195, 0.418]} scale={[1.15, 0.34, 0.3]} />
+
+        {/* Eyes — small, matte, slightly recessed */}
+        <mesh geometry={eyeGeo} material={eyeMat} position={[-0.155, 0.095, 0.428]} scale={[0.9, 0.74, 0.5]} />
+        <mesh geometry={eyeGeo} material={eyeMat} position={[0.155, 0.095, 0.428]} scale={[0.9, 0.74, 0.5]} />
+
+        {/* Brows — tiny graphite strokes over the ridge */}
+        <mesh geometry={hairMassGeo} material={hairMat} position={[-0.16, 0.185, 0.4]} rotation={[0.1, 0, -0.1]} scale={[0.72, 0.13, 0.2]} />
+        <mesh geometry={hairMassGeo} material={hairMat} position={[0.16, 0.185, 0.4]} rotation={[0.1, 0, 0.1]} scale={[0.72, 0.13, 0.2]} />
+
+        {/* Rounded nose tip */}
+        <mesh geometry={eyeGeo} material={plasterMat} position={[0, -0.05, 0.508]} scale={[1, 0.95, 0.9]} />
+
+        {/* Ears */}
+        <mesh geometry={earGeo} material={plasterMat} position={[-0.435, 0.02, 0.0]} scale={[0.5, 1, 0.55]} />
+        <mesh geometry={earGeo} material={plasterMat} position={[0.435, 0.02, 0.0]} scale={[0.5, 1, 0.55]} />
+
+        {/* Hair: crown cap + blended waves + back mass */}
+        <mesh geometry={hairCapGeo} material={hairMat} position={[0, 0.035, -0.02]} rotation={[-0.06, 0.06, 0]} scale={[0.99, 1.03, 1.03]} />
+        {hairVolumes.map((volume, index) => (
           <mesh
             key={index}
-            geometry={shardGeo}
-            material={shardMat}
-            position={shard.position}
-            rotation={shard.rotation}
-            scale={shard.scale}
+            geometry={hairMassGeo}
+            material={hairMat}
+            position={volume.p}
+            scale={volume.s}
+            rotation={volume.r}
           />
         ))}
       </group>
@@ -359,27 +440,30 @@ function StageRig({
 
   return (
     <>
-      <ambientLight intensity={0.45} color="#b9c6d8" />
-      <hemisphereLight args={['#ffffff', '#0a0a12', 0.4]} />
+      <ambientLight intensity={0.3} color="#cfd8e4" />
+      <hemisphereLight args={['#ffffff', '#0a0a12', 0.35]} />
 
-      {/* Key */}
-      <directionalLight position={[4.2, 5.4, 4.6]} intensity={2.2} color="#ffffff" />
+      {/* Warm key from camera-left — sculpts the face */}
+      <directionalLight position={[3.6, 3.1, 4.4]} intensity={2.4} color="#fff6ec" />
 
       {/* White rim from behind — carves the silhouette */}
       <spotLight
-        position={[-4.6, 3.4, -3.8]}
-        angle={0.8}
+        position={[-4.2, 2.6, -3.6]}
+        angle={0.85}
         penumbra={0.9}
-        intensity={70}
+        intensity={58}
         color="#ffffff"
         distance={22}
       />
 
       {/* Neon rim in the admin-theme accent */}
-      <pointLight position={[3.4, 1.6, -2.6]} intensity={32} distance={14} decay={2} color={accentColor} />
+      <pointLight position={[2.6, 1.5, -2.3]} intensity={26} distance={13} decay={2} color={accentColor} />
 
       {/* Cool secondary bounce */}
-      <pointLight position={[-2.4, -2.2, 2.8]} intensity={18} distance={12} decay={2} color={secondaryColor} />
+      <pointLight position={[-2.1, -1.6, 2.3]} intensity={11} distance={11} decay={2} color={secondaryColor} />
+
+      {/* Soft frontal fill so the eyes never go fully dark */}
+      <pointLight position={[0, 0.8, 3.4]} intensity={5} distance={9} decay={2} color="#ffe9d6" />
 
       <group
         ref={groupRef}
@@ -390,23 +474,23 @@ function StageRig({
           {hasModel && modelUrl ? (
             <Suspense
               fallback={
-                <Sculpture accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
+                <HumanBust accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
               }
             >
               <ModelMount
                 url={modelUrl}
                 fallback={
-                  <Sculpture accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
+                  <HumanBust accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
                 }
               />
             </Suspense>
           ) : (
-            <Sculpture accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
+            <HumanBust accentColor={accentColor} secondaryColor={secondaryColor} reducedMotion={reducedMotion} />
           )}
         </Float>
       </group>
 
-      <SakuraField count={isCompact ? 26 : 46} reducedMotion={reducedMotion} pointerRef={pointerRef} />
+      <SakuraField count={isCompact ? 14 : 26} reducedMotion={reducedMotion} pointerRef={pointerRef} />
 
       <CameraRig pointerRef={pointerRef} reducedMotion={reducedMotion} />
     </>
@@ -457,18 +541,34 @@ export default function HeroStage({
   if (!webglReady) {
     return (
       <div className={`relative w-full h-full flex items-center justify-center ${className}`} aria-hidden="true">
-        <svg viewBox="0 0 400 400" className="w-[70%] max-w-[380px] opacity-70" fill="none">
-          <circle cx="200" cy="200" r="150" stroke={accentColor} strokeWidth="0.7" strokeDasharray="3 7" opacity="0.4" />
-          <circle cx="200" cy="200" r="112" stroke="#ffffff" strokeWidth="0.5" opacity="0.22" />
-          <polygon
-            points="200,92 262,128 285,196 244,258 156,258 115,196 138,128"
+        <svg viewBox="0 0 400 400" className="w-[62%] max-w-[330px] opacity-80" fill="none">
+          <circle cx="200" cy="200" r="152" stroke={accentColor} strokeWidth="0.7" strokeDasharray="3 8" opacity="0.35" />
+          <circle cx="200" cy="200" r="120" stroke="#ffffff" strokeWidth="0.4" opacity="0.16" />
+          {/* head + hair silhouette */}
+          <path
+            d="M200 92c26 0 45 19 45 45 0 12-4 23-4 33 0 12 6 20 6 31 0 26-20 42-47 42s-47-16-47-42c0-11 6-19 6-31 0-10-4-21-4-33 0-26 19-45 45-45Z"
             stroke="#ffffff"
-            strokeWidth="1.2"
+            strokeWidth="1.4"
+            fill="rgba(255,255,255,0.03)"
+          />
+          <path
+            d="M160 128c8-16 24-26 40-26s32 10 40 26c-6-6-19-12-40-12s-34 6-40 12Z"
+            fill={accentColor}
+            opacity="0.5"
+          />
+          {/* eyes */}
+          <circle cx="184" cy="168" r="3" fill={accentColor} opacity="0.9" />
+          <circle cx="216" cy="168" r="3" fill={accentColor} opacity="0.9" />
+          {/* neck + shoulders */}
+          <path d="M186 236v22M214 236v22" stroke="#ffffff" strokeWidth="1.2" opacity="0.5" />
+          <path
+            d="M120 312c0-30 32-50 80-50s80 20 80 50"
+            stroke="#ffffff"
+            strokeWidth="1.4"
             fill="rgba(255,255,255,0.02)"
           />
-          <polygon points="200,120 240,170 200,240 160,170" stroke={accentColor} strokeWidth="1" opacity="0.8" />
-          <circle cx="200" cy="196" r="16" fill={accentColor} opacity="0.85" />
-          <ellipse cx="200" cy="200" rx="150" ry="46" stroke={accentColor} strokeWidth="0.6" opacity="0.25" transform="rotate(-18 200 200)" />
+          <path d="M200 268l-18 44M200 268l18 44" stroke={accentColor} strokeWidth="0.9" opacity="0.45" />
+          <ellipse cx="200" cy="332" rx="104" ry="14" stroke={accentColor} strokeWidth="0.7" opacity="0.3" />
         </svg>
       </div>
     );

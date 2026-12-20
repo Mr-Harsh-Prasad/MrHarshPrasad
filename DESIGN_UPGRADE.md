@@ -18,8 +18,10 @@ bindings are untouched — see the verification section at the end.
 | `src/components/ui/MagneticGlowButton.tsx` | 3D magnetic CTA: pointer-driven translate + rotateX/Y, rotating conic border beam, specular sheen, tactile press. |
 | `src/components/ui/SpotlightCard.tsx` | Reusable 3D tilt + spotlight hover-lens card surface (glass reflection, rim light, Z-lift), static on touch/reduced-motion. |
 | `src/components/ui/CinematicIntro.tsx` | Sub-two-second title card with counter + neon load line; once per session, broadcasts `hp:intro-done`. |
-| `src/components/3d/HeroStage.tsx` | Single performant R3F canvas: metallic torus-knot sculpture, wireframe shells, orbital rings, metallic shards, dynamic rim lighting, camera parallax, `.glb`-ready mount. |
-| `src/components/3d/SakuraField.tsx` | Instanced 3D cherry-blossom petals (one draw call, feathered sprite alpha = depth-of-field blur), drifting through the hero. |
+| `src/components/3d/HeroStage.tsx` | Single performant R3F canvas: stylised **human bust** built from `LatheGeometry` shoulders + sculpted skull/jaw/brow/nose/lips/ears + layered hair, portrait key/rim/fill rig with accent bounce, halo rings, camera parallax, `.glb`-ready mount with human-silhouette fallback. |
+| `src/components/3d/SakuraField.tsx` | Instanced 3D cherry-blossom petals (one draw call, feathered sprite alpha = depth-of-field blur): small, sparse, slow drift with independent sway/spin phase per petal. |
+| `src/components/ui/SakuraPetals.tsx` | CSS-only petal fallback for browsers/GPUs without WebGL — 9 tiny petals, 29–46 s travel, 4 slightly blurred for depth. |
+| `src/components/ui/SectionChoreographer.tsx` | GSAP ScrollTrigger choreography engine giving each section its own distinct motion language (see §7). Re-scans fetched content, skips reduced motion, fully disposed on unmount. |
 | `src/lib/fallback-content.ts` | **Frontend-only** design fallbacks shown only when the public API returns no rows. Database/admin content always wins. |
 | `src/types/global.d.ts` | Typing for the `hp:intro-done` handshake. |
 
@@ -68,7 +70,7 @@ npm run dev        # http://localhost:3000
 
 Theme accents come from the admin settings and flow through
 `--accent-primary`, `--accent-secondary`, `--accent-tertiary`, so every glow,
-beam, spotlight, sculpture rim light and petal tint follows `/admin/appearance`.
+beam, spotlight, bust rim light and petal tint follows `/admin/appearance`.
 
 ## 5. Performance & accessibility guards
 
@@ -78,7 +80,7 @@ beam, spotlight, sculpture rim light and petal tint follows `/admin/appearance`.
 - All hover physics are CSS-variable writes inside rAF loops — pointer
   movement never re-renders React.
 - The hero canvas is `ssr: false`, `pointer-events: none`, with a WebGL probe
-  and an SVG sculpture fallback.
+  and an SVG human-silhouette fallback.
 - Coarse pointers get static cards, no glare, no lens, softer stage opacity.
 - `prefers-reduced-motion` skips the title card, reveals, lens drift, petal
   fall, parallax and all magnetic transforms; content is never left hidden.
@@ -104,3 +106,60 @@ every dynamic section. `/admin` itself renders outside the cinematic shell
 The only data-shaped file added is `src/lib/fallback-content.ts`, which is read
 exclusively by public client components and only when an API returns zero rows.
 No query, schema, action or route reads it.
+
+## 7. Round 2 — corrections
+
+**1. Petals, retuned to delicate.** Petal planes shrank to 0.085 × 0.12 world units at
+opacity 0.62, count dropped to 26 (14 on compact viewports), fall speed 0.10–0.26,
+sway 0.10–0.40 amplitude at 0.16–0.42 rad/s, spin 0.07–0.27, per-petal scale 0.38–1.43.
+Each petal carries its own phase/phase offset, so no two share a beat; the sprite alpha
+is feathered so distant petals read as depth-of-field blur. The CSS fallback is 9 petals
+at 5–10 px over 29–46 s. All motion is frame-rate independent (`delta` driven), so it can
+never spike on a slow frame.
+
+**2. Human bust instead of the abstract sculpture.** `Sculpture` is gone (torus-knot,
+wireframe shells, shards, orbiting accents all deleted). `HumanBust` is a single
+`LatheGeometry` torso (neck opening → shoulder line → chest → plinth taper, z-scaled 0.66
+so the chest reads in profile), a sculpted head (skull, jaw, chin, brow ridge, cone nose
+with rounded tip, lips, ears), layered matte hair (crown cap + fringe lobes + side/back
+mass, so the hairline never reads as a helmet), a graphite plinth with an accent ring, and
+a three-light portrait rig (warm key front-right, cool fill left, accent rim behind) plus
+interior point lights that lift the silhouette. Idle motion is a 0.07 rad head sway,
+breathing chest and 0.01 float — no jerky loops. The `.glb` mount contract is unchanged:
+`heroCenterpieceUrl` from `/admin` loads into the same group, and any failure or pending
+state falls back to the bust.
+
+**3. Fluid headings + volumetric backlight.** `.fluid-heading` runs a gradient over
+`--accent-primary/secondary/tertiary` at 280% width, animated with `fluid-hue`
+(20 s alternate), clipped to text. Modifiers `.fluid-heading--alt` (24 s) and
+`.fluid-heading--deep` (27 s) keep sections out of phase with each other.
+`.heading-godray` adds a blurred radial halo (`::before`, 11/13 s breathe) and ray shafts
+(`::after`, repeating conic gradient masked to a soft ellipse, `screen` blend, 26/32 s
+sweep); the hero variant is larger and lower-opacity. Sections also carry their own
+ambient pool (`#skills::before` … `#contact::before`) and a 14 s `.light-sweep`.
+
+**4. One choreography per section.** `SectionChoreographer` replaces the repeated
+framer fade-ups (list variants removed from all five sections; framer kept only for hero
+CTA/heading motion):
+
+| Section | Motion language |
+| --- | --- |
+| Skills | 3D card flock — staggered `y/x/rotateY/scale` from alternating sides, chip cascade, column drift scrub ±6% |
+| Experience | Horizontal clip-path wipe + `x/rotateY` entry, scrubbed timeline rail `scaleY`, `back.out` node pops |
+| Education | Blur-to-sharp bloom (`blur 16px → 0` with `y/scale`), counter-rotating `rotateY` scrub on desktop |
+| Achievements | `rotateX` hinge lift out of the page, alternating vertical drift scrub |
+| Contact | "Doors open" — counter-sliding `xPercent` panels with blur-to-sharp |
+| Projects | Heading drift + per-card `rotateY/rotateX` parallax scrub (card entrance stays in `ProjectShowcase`) |
+
+Sections opt in with `data-choreo="<name>"`, children with `data-choreo-item`. The engine
+scans 260 ms after mount and on DOM mutation (debounced), so client-fetched data animates
+too, and a `done` set guarantees each element animates once. Everything is transform/
+opacity/filter only, driven by ScrollTrigger on the GSAP ticker (already synced to Lenis),
+so it holds 60 fps; below 768 px the scrub moments collapse to single play-once entrances,
+and under `prefers-reduced-motion` the engine does not run at all.
+
+Verification for this round: `npx tsc --noEmit` and `npx eslint src` clean (only the
+pre-existing warnings in untouched files remain), `next build` compiles in ~15 s before
+failing at page-data collection on the missing `DATABASE_URL` in this sandbox, and the dev
+server renders the homepage. Still zero changes under `src/app/api/**`, `src/db/**`,
+`src/actions/**`, `drizzle/**`, `src/middleware.ts` or `src/app/admin/**`.

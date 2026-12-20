@@ -383,7 +383,7 @@ export default function EditorialHero() {
 
             {/* Kinetic headline */}
             <h1
-              className="depth-text mb-7 flex flex-col gap-1 text-[clamp(2.7rem,7.4vw,6.4rem)] font-normal leading-[0.92] tracking-[-0.03em] text-white"
+              className="fluid-heading heading-godray heading-godray--hero depth-text mb-7 flex flex-col gap-1 text-[clamp(2.7rem,7.4vw,6.4rem)] font-normal leading-[0.92] tracking-[-0.03em]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               <span className="flex flex-wrap items-baseline gap-x-4">
@@ -395,6 +395,7 @@ export default function EditorialHero() {
                     style={{
                       fontFamily: 'Georgia, "Times New Roman", serif',
                       color: primaryColor,
+                      WebkitTextFillColor: primaryColor,
                       textShadow: `0 0 42px ${primaryColor}66`,
                     }}
                   >
@@ -429,12 +430,13 @@ export default function EditorialHero() {
                   style={{
                     fontFamily: 'Georgia, "Times New Roman", serif',
                     color: secondaryColor,
+                    WebkitTextFillColor: secondaryColor,
                     textShadow: `0 0 42px ${secondaryColor}59`,
                   }}
                 >
                   {hero.heroHeadlineHighlight2}
                 </span>
-                <span style={{ color: primaryColor }}>.</span>
+                <span style={{ color: primaryColor, WebkitTextFillColor: primaryColor }}>.</span>
               </span>
             </h1>
 
@@ -492,9 +494,9 @@ export default function EditorialHero() {
               <div className="glass-pill self-end">OBJ // {hero.heroCenterpieceAlt}</div>
 
               <div className="flex flex-col items-end gap-2 text-right">
-                <span className="hero-hud-label">Real-time WebGL</span>
+                <span className="hero-hud-label">Real-time WebGL · Bust</span>
                 <span className="hero-hud-label">Rim-lit · {primaryColor.toUpperCase()}</span>
-                <span className="hero-hud-label">Petals / instanced ×46</span>
+                <span className="hero-hud-label">Petals / instanced ×26</span>
               </div>
             </div>
 

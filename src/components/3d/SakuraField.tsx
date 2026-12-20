@@ -72,10 +72,10 @@ interface PetalSeed {
  * the feathered sprite alpha plus the natural perspective falloff of z depth.
  */
 export default function SakuraField({
-  count = 46,
+  count = 26,
   reducedMotion = false,
   pointerRef,
-  height = 8.6,
+  height = 9.4,
 }: SakuraFieldProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const groupRef = useRef<THREE.Group>(null);
@@ -87,7 +87,7 @@ export default function SakuraField({
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i);
       const y = position.getY(i);
-      position.setZ(i, -Math.pow(x * 2.4, 2) * 0.09 + Math.abs(y) * 0.015);
+      position.setZ(i, -Math.pow(x * 2.4, 2) * 0.05 + Math.abs(y) * 0.008);
     }
     geo.computeVertexNormals();
     return geo;
@@ -98,7 +98,7 @@ export default function SakuraField({
       new THREE.MeshBasicMaterial({
         map: texture,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.62,
         depthWrite: false,
         side: THREE.DoubleSide,
         blending: THREE.NormalBlending,
@@ -112,15 +112,17 @@ export default function SakuraField({
     return Array.from({ length: count }, () => {
       const depth = random();
       return {
-        x: (random() - 0.5) * 9.4,
+        x: (random() - 0.5) * 10,
         y: (random() - 0.4) * height,
-        z: -3 + depth * 5.6,
-        speed: 0.28 + random() * 0.5,
-        swayAmp: 0.25 + random() * 0.85,
-        swaySpeed: 0.35 + random() * 0.75,
-        spinX: 0.3 + random() * 0.9,
-        spinY: 0.2 + random() * 0.7,
-        scale: 0.55 + depth * 1.5,
+        z: -3.2 + depth * 5.8,
+        // Slow, weightless descent — a petal takes ~20-40s to cross the stage.
+        speed: 0.1 + random() * 0.16,
+        swayAmp: 0.1 + random() * 0.3,
+        swaySpeed: 0.16 + random() * 0.26,
+        // Tumbling is barely perceptible; it should read as air, not spinning.
+        spinX: 0.07 + random() * 0.2,
+        spinY: 0.05 + random() * 0.16,
+        scale: 0.38 + depth * 1.05,
         phase: random() * Math.PI * 2,
       };
     });
@@ -160,21 +162,24 @@ export default function SakuraField({
     seeds.forEach((seed, index) => {
       if (!reducedMotion) {
         seed.y -= seed.speed * dt;
-        if (seed.y < -height * 0.62) {
-          seed.y = height * 0.58 + Math.random() * 1.2;
+        if (seed.y < -height * 0.58) {
+          seed.y = height * 0.62 + Math.random() * 1.6;
           seed.x = (Math.random() - 0.5) * 9.4;
           seed.z = -3 + Math.random() * 5.6;
         }
       }
 
+      // Two out-of-phase sines → a soft figure-eight drift instead of a metronome.
       const sway = Math.sin(time * seed.swaySpeed + seed.phase) * seed.swayAmp;
-      const parallax = px * (0.28 + (seed.z + 3) * 0.06);
+      const drift = Math.sin(time * seed.swaySpeed * 0.53 + seed.phase * 1.7) * seed.swayAmp * 0.55;
+      const parallax = px * (0.16 + (seed.z + 3) * 0.03);
+      const hover = Math.cos(time * seed.swaySpeed * 0.61 + seed.phase) * 0.09;
 
-      dummy.position.set(seed.x + sway + parallax, seed.y, seed.z);
+      dummy.position.set(seed.x + sway + parallax, seed.y + hover, seed.z + drift);
       dummy.rotation.set(
         time * seed.spinX + seed.phase,
         time * seed.spinY + seed.phase * 0.6,
-        Math.sin(time * seed.swaySpeed * 0.8 + seed.phase) * 0.85
+        Math.sin(time * seed.swaySpeed * 0.7 + seed.phase) * 0.55
       );
       dummy.scale.setScalar(seed.scale);
       dummy.updateMatrix();
@@ -186,8 +191,8 @@ export default function SakuraField({
     if (groupRef.current && !reducedMotion) {
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
-        px * 0.12,
-        1 - Math.exp(-2.4 * dt)
+        px * 0.06,
+        1 - Math.exp(-1.6 * dt)
       );
     }
   });

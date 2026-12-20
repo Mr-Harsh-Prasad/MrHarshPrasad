@@ -24,16 +24,6 @@ const formatDate = (dateStr: string | null) => {
   return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
 };
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
-};
-
 export default function Achievements() {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,8 +50,9 @@ export default function Achievements() {
 
   if (isLoading) {
     return (
-      <section id="achievements" className="section relative">
+      <section id="achievements" data-choreo="achievements" className="section relative">
         <div className="bg-code-theme" />
+      <div className="light-sweep" aria-hidden="true" />
         <div className="container relative z-10">
           <div className="mb-16 lg:mb-20 animate-pulse">
             <div className="h-4 w-32 bg-white/10 rounded mb-4" />
@@ -89,10 +80,10 @@ export default function Achievements() {
   if (!achievements.length) return null;
 
   return (
-    <section id="achievements" className="section relative">
+    <section id="achievements" data-choreo="achievements" className="section relative">
       <div className="bg-code-theme" />
       
-      <div className="container relative z-10" data-reveal="depth">
+      <div className="container relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -101,24 +92,15 @@ export default function Achievements() {
           className="mb-16 lg:mb-20"
         >
           <span className="section-subtitle">Achievements</span>
-          <h2 className="section-title gradient-text depth-text">Certifications & Awards</h2>
+          <h2 className="section-title fluid-heading depth-text heading-godray fluid-heading--alt">Certifications & Awards</h2>
           <p className="text-gray-400 mt-4 max-w-2xl">
             Professional certifications and recognitions that validate my expertise.
           </p>
         </motion.div>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          className="grid grid-cols-1 md:grid-cols-2 gap-6"
-        >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {achievements.map((ach) => (
-            <motion.article
-              key={ach.id}
-              variants={itemVariants}
-            >
+            <article key={ach.id} className="ach-card" data-choreo-item>
               <TiltCard3D className="shiny-card relative overflow-hidden p-6 h-full">
               <div className="flex gap-6">
                 {/* Certificate Image */}
@@ -195,9 +177,9 @@ export default function Achievements() {
                 </div>
               </div>
               </TiltCard3D>
-            </motion.article>
+            </article>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

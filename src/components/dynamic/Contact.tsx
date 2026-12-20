@@ -96,7 +96,7 @@ export default function Contact() {
 
   if (isLoading) {
     return (
-      <section id="contact" className="section relative">
+      <section id="contact" data-choreo="contact" className="section relative">
         <div className="bg-contact-theme" />
         <div className="container relative z-10">
           <div className="mb-16 lg:mb-20 text-center animate-pulse">
@@ -130,10 +130,10 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" className="section relative">
+    <section id="contact" data-choreo="contact" className="section relative">
       <div className="bg-contact-theme" />
       
-      <div className="container relative z-10" data-reveal="depth">
+      <div className="container relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -142,7 +142,7 @@ export default function Contact() {
           className="mb-16 lg:mb-20 text-center"
         >
           <span className="section-subtitle">Contact</span>
-          <h2 className="section-title gradient-text depth-text">Get In Touch</h2>
+          <h2 className="section-title fluid-heading depth-text heading-godray fluid-heading--deep">Get In Touch</h2>
           <p className="text-gray-400 mt-4 max-w-2xl mx-auto">
             Have a project in mind or just want to say hello? I&apos;d love to hear from you.
           </p>
@@ -150,12 +150,7 @@ export default function Contact() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
           {/* Contact Info */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }}
-          >
+          <div className="contact-panel" data-choreo-item>
             <h3 className="text-2xl font-bold mb-6">Let&apos;s Connect</h3>
             <p className="text-gray-400 mb-8 max-w-md">
               I&apos;m always open to discussing new projects, creative ideas, or opportunities to be part of your vision.
@@ -234,15 +229,10 @@ export default function Contact() {
                 </TiltCard3D>
               )}
             </div>
-          </motion.div>
+          </div>
 
           {/* Contact Form */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] as [number, number, number, number], delay: 0.2 }}
-          >
+          <div className="contact-panel" data-choreo-item>
             <TiltCard3D maxTilt={3.5}>
             <form onSubmit={handleSubmit} className="shiny-card p-8">
               <h3 className="text-2xl font-bold mb-6">Send a Message</h3>
@@ -333,7 +323,7 @@ export default function Contact() {
               </div>
             </form>
             </TiltCard3D>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

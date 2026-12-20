@@ -2530,3 +2530,246 @@ html[data-admin='true'] .scroll-rail { display: none; }
     transparent 66%
   );
 }
+
+/* ========================================================================
+   ██  FLUID HEADINGS + VOLUMETRIC GOD RAYS
+   Colours are pulled from the /admin theme palette, so the whole site's
+   typography re-tints the moment the palette changes.
+   ======================================================================== */
+
+.fluid-heading {
+  --fluid-1: var(--accent-primary);
+  --fluid-2: var(--accent-secondary);
+  --fluid-3: var(--accent-tertiary);
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(
+    100deg,
+    #ffffff 0%,
+    var(--fluid-1) 16%,
+    var(--fluid-2) 34%,
+    var(--fluid-3) 50%,
+    #ffffff 68%,
+    var(--fluid-2) 84%,
+    var(--fluid-1) 100%
+  );
+  background-size: 280% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: fluid-hue 20s ease-in-out infinite alternate;
+  will-change: background-position;
+}
+
+@keyframes fluid-hue {
+  0%   { background-position: 0% 50%; }
+  40%  { background-position: 100% 42%; }
+  70%  { background-position: 62% 58%; }
+  100% { background-position: 18% 50%; }
+}
+
+/* palette rotations for section-to-section variety */
+.fluid-heading--alt {
+  --fluid-1: var(--accent-secondary);
+  --fluid-3: var(--accent-primary);
+  animation-duration: 24s;
+}
+
+.fluid-heading--deep {
+  --fluid-1: var(--accent-tertiary);
+  --fluid-2: var(--accent-primary);
+  --fluid-3: var(--accent-secondary);
+  animation-duration: 27s;
+}
+
+.fluid-heading.depth-text {
+  text-shadow: none;
+  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.6));
+}
+
+/* ── God-ray backlight (halo + shafts) ─────────────────────────────────── */
+
+.heading-godray {
+  position: relative;
+  isolation: isolate;
+}
+
+.heading-godray::before {
+  content: '';
+  position: absolute;
+  inset: -55% -18%;
+  z-index: -2;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(52% 115% at 24% 18%, color-mix(in srgb, var(--accent-primary) 40%, transparent) 0%, transparent 62%),
+    radial-gradient(46% 110% at 82% 26%, color-mix(in srgb, var(--accent-secondary) 32%, transparent) 0%, transparent 66%),
+    radial-gradient(40% 90% at 52% 0%, rgba(255, 255, 255, 0.16) 0%, transparent 70%);
+  filter: blur(34px) saturate(140%);
+  opacity: 0.7;
+  animation: godray-breathe 11s ease-in-out infinite alternate;
+}
+
+.heading-godray::after {
+  content: '';
+  position: absolute;
+  inset: -110% -35% -40%;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 202deg at 46% -6%,
+    color-mix(in srgb, var(--accent-primary) 30%, transparent) 0deg 1.1deg,
+    transparent 1.1deg 6.4deg,
+    color-mix(in srgb, var(--accent-secondary) 22%, transparent) 6.4deg 7.2deg,
+    transparent 7.2deg 13deg
+  );
+  -webkit-mask-image: radial-gradient(62% 118% at 48% 0%, #000 0%, rgba(0, 0, 0, 0.55) 42%, transparent 78%);
+  mask-image: radial-gradient(62% 118% at 48% 0%, #000 0%, rgba(0, 0, 0, 0.55) 42%, transparent 78%);
+  mix-blend-mode: screen;
+  opacity: 0.34;
+  transform-origin: 48% -6%;
+  animation: godray-sweep 26s linear infinite;
+}
+
+@keyframes godray-breathe {
+  from { opacity: 0.42; transform: scale(0.96); }
+  to   { opacity: 0.86; transform: scale(1.06); }
+}
+
+@keyframes godray-sweep {
+  0%   { transform: rotate(-3.5deg); }
+  50%  { transform: rotate(3.5deg); }
+  100% { transform: rotate(-3.5deg); }
+}
+
+/* Hero gets a much larger, softer shaft of light */
+.heading-godray--hero::before {
+  inset: -80% -26%;
+  filter: blur(52px) saturate(150%);
+  opacity: 0.62;
+  animation-duration: 13s;
+}
+
+.heading-godray--hero::after {
+  inset: -160% -60% -40%;
+  opacity: 0.26;
+  animation-duration: 32s;
+}
+
+/* ── Per-section ambient light (subtle rim shifts) ─────────────────────── */
+
+#skills::before,
+#experience::before,
+#education::before,
+#achievements::before,
+#contact::before,
+#projects::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+#skills::before {
+  background: radial-gradient(46% 38% at 8% 6%, color-mix(in srgb, var(--accent-primary) 13%, transparent), transparent 66%);
+}
+
+#experience::before {
+  background:
+    radial-gradient(42% 34% at 92% 12%, color-mix(in srgb, var(--accent-secondary) 12%, transparent), transparent 66%),
+    radial-gradient(30% 40% at 4% 70%, color-mix(in srgb, var(--accent-primary) 7%, transparent), transparent 70%);
+}
+
+#education::before {
+  background: radial-gradient(50% 40% at 16% 90%, color-mix(in srgb, var(--accent-tertiary) 11%, transparent), transparent 68%);
+}
+
+#achievements::before {
+  background:
+    radial-gradient(38% 32% at 76% 4%, color-mix(in srgb, var(--accent-primary) 12%, transparent), transparent 62%),
+    radial-gradient(30% 26% at 20% 96%, color-mix(in srgb, var(--accent-secondary) 9%, transparent), transparent 70%);
+}
+
+#contact::before {
+  background:
+    radial-gradient(52% 46% at 50% 0%, color-mix(in srgb, var(--accent-primary) 14%, transparent), transparent 68%),
+    radial-gradient(36% 40% at 88% 84%, color-mix(in srgb, var(--accent-secondary) 10%, transparent), transparent 70%);
+}
+
+#projects::before {
+  background:
+    radial-gradient(46% 36% at 84% 8%, color-mix(in srgb, var(--accent-primary) 12%, transparent), transparent 66%),
+    radial-gradient(40% 34% at 8% 82%, color-mix(in srgb, var(--accent-secondary) 9%, transparent), transparent 70%);
+}
+
+/* Animated light sweep driven by section reveal (class toggled by GSAP) */
+.light-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.light-sweep::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: -60%;
+  width: 42%;
+  height: 180%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent-primary) 12%, transparent) 42%,
+    rgba(255, 255, 255, 0.08) 52%,
+    transparent 72%
+  );
+  transform: rotate(12deg);
+  filter: blur(22px);
+  opacity: 0;
+  animation: light-sweep-pass 14s ease-in-out infinite;
+}
+
+@keyframes light-sweep-pass {
+  0%, 55%  { transform: translate3d(0, 0, 0) rotate(12deg); opacity: 0; }
+  65%      { opacity: 0.55; }
+  100%     { transform: translate3d(340%, 0, 0) rotate(12deg); opacity: 0; }
+}
+
+/* Section-specific choreography helpers */
+.skill-card { transform-style: preserve-3d; will-change: transform; }
+.exp-rail {
+  position: absolute;
+  left: 0.5rem;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent-primary) 70%, transparent),
+    color-mix(in srgb, var(--accent-secondary) 45%, transparent) 55%,
+    transparent
+  );
+  transform-origin: 50% 0;
+  opacity: 0.55;
+}
+.edu-card, .ach-card { transform-style: preserve-3d; will-change: transform; }
+.contact-panel { will-change: transform, filter; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fluid-heading,
+  .heading-godray::before,
+  .heading-godray::after,
+  .light-sweep::after { animation: none !important; }
+  .fluid-heading { background-position: 30% 50%; }
+}
+
+@media (max-width: 767px) {
+  .heading-godray::after { opacity: 0.18; }
+  .heading-godray::before { filter: blur(26px); }
+}
