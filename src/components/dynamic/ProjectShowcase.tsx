@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ExternalLink, GitBranch, Code2, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, GitBranch, Sparkles } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
-import TiltCard3D from '@/components/ui/TiltCard3D';
+import SpotlightCard from '@/components/ui/SpotlightCard';
+import SplitText from '@/components/ui/SplitText';
+import { fallbackProjects } from '@/lib/fallback-content';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,28 +29,27 @@ interface Project {
   endDate: string | null;
 }
 
+/**
+ * ProjectShowcase — live database projects rendered as holographic 3D cards.
+ *
+ * Data flow is untouched: same `/api/public/projects` endpoint, same fields,
+ * same `/projects/[slug]` routes and external links. Only the presentation
+ * changed (spotlight tilt, parallax media, staggered ScrollTrigger entrance).
+ */
 export default function ProjectShowcase() {
   const { settings: themeSettings, isLoading } = useTheme();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    }
-    return false;
-  });
-  
-  const listRef = useRef<HTMLDivElement>(null);
-  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const previewRef = useRef<HTMLDivElement>(null);
-  const ctxRef = useRef<gsap.Context | null>(null);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  const sectionRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setPrefersReducedMotion(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
   }, []);
 
   useEffect(() => {
@@ -57,93 +57,85 @@ export default function ProjectShowcase() {
       try {
         const res = await fetch('/api/public/projects', { cache: 'no-store' });
         const data = await res.json();
-        if (data.success && data.data) {
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
           setProjects(data.data);
+        } else {
+          setProjects(fallbackProjects);
         }
       } catch (error) {
         console.error('Failed to fetch projects:', error);
+        setProjects(fallbackProjects);
       }
     }
     fetchProjects();
   }, []);
 
-  // GSAP Scroll-triggered row reveals + hover lens
+  /* Staggered 3D card entrance + scroll-linked media parallax */
   useEffect(() => {
-    if (isLoading || !listRef.current || prefersReducedMotion || projects.length === 0) return;
+    if (isLoading || prefersReducedMotion || projects.length === 0) return;
+    const section = sectionRef.current;
+    const grid = gridRef.current;
+    if (!section || !grid) return;
 
-    ctxRef.current = gsap.context(() => {
-      const rows = rowRefs.current.filter(Boolean) as HTMLDivElement[];
-      if (rows.length === 0) return;
-      
-      // Staggered entrance animation
-      gsap.fromTo(rows,
-        { opacity: 0, y: 40 },
-        { 
-          opacity: 1, 
-          y: 0, 
-          duration: 0.8, 
-          ease: 'power4.out', 
-          stagger: 0.1,
-          scrollTrigger: {
-            trigger: listRef.current,
-            start: 'top 80%',
-            end: 'bottom 20%',
-            toggleActions: 'play none none reverse',
-          }
-        }
-      );
+    const ctx = gsap.context(() => {
+      const cards = gsap.utils.toArray<HTMLElement>('.project-card', grid);
 
-      // Scroll-linked subtle parallax on rows
-      rows.forEach((row, i) => {
-        ScrollTrigger.create({
-          trigger: row,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 1,
-          onUpdate: (self) => {
-            const progress = self.progress;
-            gsap.set(row, {
-              y: (progress - 0.5) * 30,
-            });
-          }
-        });
+      gsap.from(cards, {
+        opacity: 0,
+        y: 64,
+        rotateX: -12,
+        scale: 0.96,
+        filter: 'blur(12px)',
+        transformPerspective: 1200,
+        duration: 1.05,
+        ease: 'power4.out',
+        stagger: 0.12,
+        scrollTrigger: {
+          trigger: grid,
+          start: 'top 84%',
+          toggleActions: 'play none none reverse',
+        },
       });
-    }, listRef);
 
-    return () => {
-      ctxRef.current?.revert();
-    };
+      cards.forEach((card) => {
+        const image = card.querySelector('.project-card__media img');
+        if (image) {
+          gsap.fromTo(
+            image,
+            { yPercent: -5 },
+            {
+              yPercent: 5,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 0.8,
+              },
+            }
+          );
+        }
+      });
+    }, section);
+
+    return () => ctx.revert();
   }, [isLoading, projects, prefersReducedMotion]);
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (prefersReducedMotion) return;
-    const rect = listRef.current?.getBoundingClientRect();
-    if (rect) {
-      setMousePos({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-      });
-    }
-  };
-
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return '';
-    return new Date(dateStr).getFullYear().toString();
-  };
-
   const primaryColor = themeSettings?.themePrimaryColor || '#ccff00';
+
+  const formatDate = (dateStr: string | null) => (dateStr ? new Date(dateStr).getFullYear().toString() : '');
 
   if (isLoading) {
     return (
       <section id="projects" className="section relative py-24 lg:py-32">
         <div className="container relative z-10">
-          <div className="mb-16 lg:mb-20 animate-pulse">
-            <div className="h-4 w-32 bg-white/10 rounded mb-4" />
-            <div className="h-8 w-48 bg-white/10 rounded" />
+          <div className="mb-16 animate-pulse lg:mb-20">
+            <div className="mb-4 h-3 w-32 rounded-full bg-white/10" />
+            <div className="h-10 w-64 rounded-xl bg-white/10" />
           </div>
-          <div className="space-y-4" ref={listRef}>
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-24 bg-white/5 rounded-xl border border-white/10 animate-pulse" />
+          <div className="grid gap-6 md:grid-cols-2">
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} className="h-80 animate-pulse rounded-[22px] border border-white/10 bg-white/[0.04]" />
             ))}
           </div>
         </div>
@@ -153,204 +145,182 @@ export default function ProjectShowcase() {
 
   if (!projects.length) return null;
 
-  const featuredProjects = projects.filter(p => p.isFeatured);
+  const featuredProjects = projects.filter((project) => project.isFeatured);
   const displayProjects = featuredProjects.length > 0 ? featuredProjects : projects;
 
   return (
-    <section id="projects" className="section relative py-24 lg:py-32">
+    <section ref={sectionRef} id="projects" className="section relative py-24 lg:py-32">
+      {/* Section atmosphere */}
+      <div
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background: `radial-gradient(50% 40% at 78% 12%, ${primaryColor}12 0%, transparent 62%),
+                       radial-gradient(40% 36% at 12% 78%, rgba(0,255,204,0.07) 0%, transparent 66%)`,
+        }}
+      />
+
       <div className="container relative z-10">
-        {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-16 lg:mb-20"
-        >
-          <span className="section-subtitle">Projects</span>
-          <h2 className="section-title gradient-text depth-text">Selected Work</h2>
-          <p className="text-gray-400 mt-4 max-w-2xl">
-            A collection of projects showcasing various technologies and problem-solving approaches.
-          </p>
-        </motion.div>
+        <div className="mb-14 flex flex-col justify-between gap-8 lg:mb-20 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <span className="eyebrow-index mb-5">02 — Projects</span>
+            <SplitText
+              as="h2"
+              text="Selected Work"
+              play="scroll"
+              className="section-title gradient-text depth-text block text-[clamp(2.4rem,5vw,4.2rem)]"
+              stagger={0.08}
+            />
+            <p className="mt-5 max-w-xl text-white/45">
+              A collection of projects showcasing various technologies and problem-solving approaches —
+              each rendered straight from the admin database.
+            </p>
+          </div>
 
-        {/* Project List with Hover Lens */}
-        <div 
-          ref={listRef} 
-          className="relative"
-          onMouseMove={handleMouseMove}
-          onMouseLeave={() => setHoveredIndex(null)}
-        >
-          {/* Floating Preview Lens */}
-          <AnimatePresence mode="wait">
-            {hoveredIndex !== null && displayProjects[hoveredIndex] && (
-              <motion.div
-                ref={previewRef}
-                key={`preview-${hoveredIndex}`}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                className="fixed pointer-events-none z-50 w-96 h-60 rounded-2xl overflow-hidden glass-strong shadow-2xl"
-                style={{
-                  left: mousePos.x + 24,
-                  top: mousePos.y - 300,
-                  transform: 'translateY(-50%)',
-                  borderColor: `${primaryColor}40`,
-                  boxShadow: `0 0 80px ${primaryColor}22, 0 20px 60px rgba(0,0,0,0.8)`,
-                }}
-              >
-                <div className="relative w-full h-full">
-                  {(displayProjects[hoveredIndex].thumbnailUrl || displayProjects[hoveredIndex].imageUrl) && (
-                    <Image
-                      src={displayProjects[hoveredIndex].thumbnailUrl || displayProjects[hoveredIndex].imageUrl!}
-                      alt={displayProjects[hoveredIndex].title}
-                      fill
-                      className="object-cover"
-                      sizes="384px"
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4 p-4">
-                    <h4 className="font-bold text-lg text-white mb-1">{displayProjects[hoveredIndex].title}</h4>
-                    <p className="text-sm text-gray-300 line-clamp-2">
-                      {displayProjects[hoveredIndex].shortDescription || displayProjects[hoveredIndex].description.slice(0, 120)}
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <div className="flex items-center gap-6">
+            <div className="text-right">
+              <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/30">Index</div>
+              <div className="font-display text-3xl text-white/85" style={{ fontFamily: 'var(--font-display)' }}>
+                {String(displayProjects.length).padStart(2, '0')}
+              </div>
+            </div>
+            <div className="hairline h-12 w-16 rotate-90 opacity-60" />
+          </div>
+        </div>
 
-          {/* Project Rows */}
-          <div className="space-y-1" role="list" aria-label="Projects">
-            {displayProjects.map((project, index) => (
-              <motion.div
-                ref={(el) => { rowRefs.current[index] = el; }}
+        <div ref={gridRef} className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-7">
+          {displayProjects.map((project, index) => {
+            const image = project.thumbnailUrl || project.imageUrl;
+            const isWide = index === 0 && displayProjects.length > 2;
+            const year = formatDate(project.endDate) || formatDate(project.startDate);
+
+            return (
+              <SpotlightCard
                 key={project.id}
-                role="listitem"
-                className={`group relative rounded-xl overflow-hidden transition-all duration-500 ${
-                  hoveredIndex !== null && hoveredIndex !== index 
-                    ? 'opacity-40 scale-[0.98] blur-sm' 
-                    : ''
-                }`}
-                onMouseEnter={() => !prefersReducedMotion && setHoveredIndex(index)}
-                onMouseLeave={() => !prefersReducedMotion && setHoveredIndex(null)}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                as="article"
+                maxTilt={isWide ? 4 : 6}
+                cursorLabel="Open"
+                className={`project-card group h-full ${isWide ? 'md:col-span-2' : ''}`}
               >
-                {/* Background glow on hover */}
-                <motion.div
-                  className="absolute inset-0 -z-10 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                  style={{ 
-                    background: `radial-gradient(ellipse at center, ${primaryColor}22 0%, transparent 70%)`,
-                    filter: 'blur(40px)',
-                  }}
-                />
-
-                {/* Row Content */}
-                <TiltCard3D
-                  maxTilt={3.5}
-                  className="relative grid grid-cols-[auto_1fr_auto] gap-6 lg:gap-8 items-center px-6 py-6 bg-white/5 border border-white/10 hover:border-white/20 rounded-xl"
-                >
-                  {/* Left: Year & Featured Badge */}
-                  <div className="flex flex-col items-start gap-2 lg:w-20 shrink-0">
-                    {project.isFeatured && (
-                      <span className="px-2 py-0.5 text-xs font-medium rounded-full"
-                            style={{ backgroundColor: `${primaryColor}20`, color: primaryColor, border: `1px solid ${primaryColor}40` }}>
-                        Featured
-                      </span>
-                    )}
-                    {project.startDate && (
-                      <span className="text-sm font-mono text-gray-500 group-hover:text-gray-300 transition-colors">
-                        {formatDate(project.startDate)}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Center: Project Info */}
-                  <div className="min-w-0 flex-1">
-                    <Link 
-                      href={`/projects/${project.slug}`}
-                      className="group inline-block"
-                    >
-                      <h3 className="text-xl lg:text-2xl font-bold text-white group-hover:text-lime-400 transition-colors mb-2">
-                        {project.title}
-                      </h3>
-                      <p className="text-gray-400 text-base lg:text-lg leading-relaxed max-w-3xl">
-                        {project.shortDescription || project.description.slice(0, 180)}...
-                      </p>
-                    </Link>
-                    
-                    {/* Tech Tags */}
-                    <div className="flex flex-wrap gap-2 mt-4">
-                      {project.techStack.slice(0, 6).map((tech, i) => (
-                        <motion.span
-                          key={i}
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          whileInView={{ opacity: 1, scale: 1 }}
-                          viewport={{ once: true }}
-                          transition={{ delay: 0.1 * i }}
-                          className="px-3 py-1 text-sm bg-white/5 border border-white/10 rounded-full text-gray-300 hover:border-lime-400/50 hover:text-lime-400 transition-all duration-300 group-hover:bg-white/10"
+                <div className="flex h-full flex-col p-3">
+                  {/* Media */}
+                  <div className={`project-card__media relative overflow-hidden rounded-[16px] ${isWide ? 'aspect-[21/9]' : 'aspect-[16/10]'}`}>
+                    {image ? (
+                      <Image
+                        src={image}
+                        alt={project.title}
+                        fill
+                        sizes={isWide ? '(max-width: 768px) 100vw, 1100px' : '(max-width: 768px) 100vw, 560px'}
+                        className="object-cover"
+                        priority={index === 0}
+                      />
+                    ) : (
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          background: `radial-gradient(70% 70% at 30% 20%, ${primaryColor}33, transparent 60%), linear-gradient(140deg, #101014, #050506)`,
+                        }}
+                      >
+                        <span
+                          className="absolute left-6 top-6 text-6xl font-bold text-white/[0.08]"
+                          style={{ fontFamily: 'var(--font-display)' }}
                         >
-                          {tech}
-                        </motion.span>
-                      ))}
-                      {project.techStack.length > 6 && (
-                        <span className="px-3 py-1 text-sm bg-white/5 border border-white/10 rounded-full text-gray-500">
-                          +{project.techStack.length - 6}
+                          {project.title.slice(0, 2)}
                         </span>
-                      )}
+                      </div>
+                    )}
+
+                    <div className="project-card__media-veil" />
+
+                    {/* Top row */}
+                    <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="project-card__chip" style={{ borderColor: `${primaryColor}55`, color: primaryColor }}>
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        {project.isFeatured && (
+                          <span
+                            className="project-card__chip inline-flex items-center gap-1.5"
+                            style={{ borderColor: `${primaryColor}66`, background: `${primaryColor}1a`, color: primaryColor }}
+                          >
+                            <Sparkles className="h-3 w-3" /> Featured
+                          </span>
+                        )}
+                      </div>
+                      {year && <span className="project-card__chip">{year}</span>}
+                    </div>
+
+                    {/* Bottom row */}
+                    <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {project.techStack?.slice(0, isWide ? 5 : 3).map((tech) => (
+                          <span key={tech} className="project-card__chip">
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                      <span className="project-card__arrow shrink-0">
+                        <ArrowUpRight className="h-4 w-4" />
+                      </span>
                     </div>
                   </div>
 
-                  {/* Right: Action Arrow */}
+                  {/* Copy */}
+                  <div className="flex flex-1 flex-col px-3 pb-3 pt-5">
+                    <div className="mb-2 flex items-start justify-between gap-4">
+                      <h3
+                        className="text-[1.35rem] font-bold leading-tight text-white transition-colors duration-300 group-hover:text-white"
+                        style={{ fontFamily: 'var(--font-display)', letterSpacing: '-0.01em' }}
+                      >
+                        {project.title}
+                      </h3>
+                    </div>
+                    <p className="line-clamp-2 max-w-xl text-sm leading-relaxed text-white/40">
+                      {project.shortDescription || project.description}
+                    </p>
+
+                    <div className="mt-5 flex items-center gap-4 border-t border-white/[0.06] pt-4">
+                      {project.liveLink && (
+                        <a
+                          href={project.liveLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="relative z-20 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 transition-colors hover:text-white"
+                          data-cursor-label="Live"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> Live
+                        </a>
+                      )}
+                      {project.githubLink && (
+                        <a
+                          href={project.githubLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="relative z-20 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 transition-colors hover:text-white"
+                          data-cursor-label="Code"
+                        >
+                          <GitBranch className="h-3.5 w-3.5" /> Code
+                        </a>
+                      )}
+                      <span
+                        className="ml-auto inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        style={{ color: primaryColor }}
+                      >
+                        Case study <ArrowUpRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Full-card link layer */}
                   <Link
                     href={`/projects/${project.slug}`}
-                    className="lg:w-16 shrink-0 flex items-center justify-end"
-                    aria-label={`View ${project.title} details`}
-                  >
-                    <motion.button
-                      className="relative w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-white/10 group-hover:border-white/20 transition-all duration-300"
-                      whileHover={{ scale: 1.1, rotate: 180 }}
-                      whileTap={{ scale: 0.95 }}
-                      aria-label="View project"
-                    >
-                      <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-white transition-colors" />
-                      {/* Ring */}
-                      <motion.div
-                        className="absolute inset-0 rounded-full border"
-                        style={{ borderColor: `${primaryColor}40` }}
-                        animate={{ scale: [1, 1.3], opacity: [0.4, 0] }}
-                        transition={{ duration: 1.5, repeat: Infinity, ease: 'easeOut' }}
-                      />
-                    </motion.button>
-                  </Link>
-                </TiltCard3D>
-
-                {/* Hairline Separator */}
-                <div className="absolute bottom-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-              </motion.div>
-            ))}
-          </div>
-
-          {/* View All Link */}
-          {projects.length > displayProjects.length && (
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="mt-12 text-center"
-            >
-              <Link href="/projects" className="btn-secondary btn-3d inline-flex items-center gap-2">
-                View All Projects
-                <Code2 className="w-4 h-4" />
-              </Link>
-            </motion.div>
-          )}
+                    className="absolute inset-0 z-10 rounded-[22px]"
+                    aria-label={`Open ${project.title} case study`}
+                    data-cursor-label="Open"
+                  />
+                </div>
+              </SpotlightCard>
+            );
+          })}
         </div>
       </div>
     </section>

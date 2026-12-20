@@ -11,7 +11,7 @@ import GlowingSeparator from '@/components/ui/GlowingSeparator';
 
 export default function Home() {
   return (
-    <main className="relative bg-black text-white">
+    <main id="main" className="relative bg-black text-white">
       {/* Askane-Style Editorial Hero */}
       <EditorialHero />
 

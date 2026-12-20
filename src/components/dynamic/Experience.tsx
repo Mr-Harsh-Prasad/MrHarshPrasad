@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Calendar, MapPin, CheckCircle } from 'lucide-react';
 import TiltCard3D from '@/components/ui/TiltCard3D';
+import { fallbackExperiences } from '@/lib/fallback-content';
 
 interface Experience {
   id: string;
@@ -45,11 +46,14 @@ export default function Experience() {
       try {
         const res = await fetch('/api/public/experiences', { cache: 'no-store' });
         const data = await res.json();
-        if (data.success && data.data) {
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
           setExperiences(data.data);
+        } else {
+          setExperiences(fallbackExperiences);
         }
       } catch (error) {
         console.error('Failed to fetch experiences:', error);
+        setExperiences(fallbackExperiences);
       } finally {
         setIsLoading(false);
       }
@@ -88,7 +92,7 @@ export default function Experience() {
     <section id="experience" className="section relative">
       <div className="bg-code-theme" />
       
-      <div className="container relative z-10">
+      <div className="container relative z-10" data-reveal="depth">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}

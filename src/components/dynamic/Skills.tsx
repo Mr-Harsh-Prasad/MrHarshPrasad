@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Code2, Terminal, Database, Cloud, Globe, Shield, Wrench, Zap } from 'lucide-react';
 import TiltCard3D from '@/components/ui/TiltCard3D';
+import { fallbackSkills } from '@/lib/fallback-content';
 
 interface Skill {
   id: string;
@@ -42,11 +43,14 @@ export default function Skills() {
       try {
         const res = await fetch('/api/public/skills', { cache: 'no-store' });
         const data = await res.json();
-        if (data.success && data.data) {
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
           setSkills(data.data);
+        } else {
+          setSkills(fallbackSkills);
         }
       } catch (error) {
         console.error('Failed to fetch skills:', error);
+        setSkills(fallbackSkills);
       } finally {
         setIsLoading(false);
       }
@@ -87,7 +91,7 @@ export default function Skills() {
     <section id="skills" className="section relative">
       <div className="bg-code-theme" />
       
-      <div className="container relative z-10">
+      <div className="container relative z-10" data-reveal="depth">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}

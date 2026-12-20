@@ -1,171 +1,178 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
+import { useEffect, useRef } from 'react';
 
 /**
- * CustomCursor - Premium custom cursor with hover interactions
- * Features:
- * - Smooth movement with GSAP
- * - Soft radial glow trailing effect
- * - Blend mode for visual interest
- * - Scale on hover over interactive elements
- * - Hidden on mobile devices
+ * CustomCursor — magnetically lagging, morphing, glowing cursor.
+ *
+ * Three layers move at different lerp speeds (halo → ring → dot) so the
+ * pointer feels weighted. State is written straight to the DOM (data-state)
+ * instead of React state, so hovering never re-renders the tree.
+ *
+ * Morph targets:
+ *   - any link / button / [data-cursor="hover"]  → solid disc + label
+ *   - [data-cursor="lens"] (the hero)            → neon aperture ring
+ *   - inputs                                     → small precision dot
+ *
+ * Disabled entirely on touch devices and when reduced motion is requested.
  */
 export default function CustomCursor() {
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const cursorDotRef = useRef<HTMLDivElement>(null);
-  const cursorGlowRef = useRef<HTMLDivElement>(null);
-  const [isHovering, setIsHovering] = useState(false);
-  const [isHidden, setIsHidden] = useState(false);
-  const [isInHero, setIsInHero] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const haloRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const cursor = cursorRef.current;
-    const cursorDot = cursorDotRef.current;
-    const cursorGlow = cursorGlowRef.current;
-    
-    if (!cursor || !cursorDot || !cursorGlow) return;
+    const root = rootRef.current;
+    const ring = ringRef.current;
+    const dot = dotRef.current;
+    const halo = haloRef.current;
+    const label = labelRef.current;
+    if (!root || !ring || !dot || !halo || !label) return;
 
-    // Check if touch device
-    if ('ontouchstart' in window) {
-      cursor.style.display = 'none';
-      cursorDot.style.display = 'none';
-      cursorGlow.style.display = 'none';
-      return;
-    }
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (!finePointer.matches) return;
 
-    // Mouse move handler with GSAP for smooth movement
-    const onMouseMove = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      const inHero = Boolean(target?.closest('#hero'));
-      setIsInHero((prev) => (prev === inHero ? prev : inHero));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      // Move outer cursor with slight delay for trailing effect
-      gsap.to(cursor, {
-        x: e.clientX - 20,
-        y: e.clientY - 20,
-        duration: 0.5,
-        ease: 'power3.out',
-      });
+    root.style.opacity = '0';
+    root.style.transition = 'opacity 0.35s ease';
 
-      // Move inner dot directly for precision
-      gsap.to(cursorDot, {
-        x: e.clientX - 4,
-        y: e.clientY - 4,
-        duration: 0.1,
-        ease: 'power2.out',
-      });
+    const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const ringPos = { ...pointer };
+    const dotPos = { ...pointer };
+    const haloPos = { ...pointer };
 
-      // Move the glowing trail with a longer delay
-      gsap.to(cursorGlow, {
-        x: e.clientX - 150,
-        y: e.clientY - 150,
-        duration: 1.2,
-        ease: 'power4.out',
-      });
+    let ringScale = 1;
+    let targetScale = 1;
+    let visible = false;
+    let frame = 0;
+
+    const setState = (state: 'default' | 'hover' | 'lens' | 'text' | 'hidden') => {
+      if (root.dataset.state !== state) root.dataset.state = state;
+      targetScale = state === 'hover' ? 1 : state === 'lens' ? 1.05 : 1;
+      if (state !== 'hover') {
+        label.textContent = '';
+      }
     };
 
-    // Add hover effects for interactive elements
-    const addHoverListeners = () => {
-      const interactiveElements = document.querySelectorAll(
-        'a, button, [data-cursor="pointer"], input, textarea, [role="button"]'
+    const resolveTarget = (el: HTMLElement | null) => {
+      if (!el) return setState('default');
+
+      if (el.closest('input, textarea, select, [contenteditable="true"]')) {
+        label.textContent = 'TYPE';
+        setState('text');
+        root.dataset.state = 'hover';
+        return;
+      }
+
+      const interactive = el.closest<HTMLElement>(
+        'a, button, [role="button"], [data-cursor="hover"], .spotlight-card, .project-card'
       );
 
-      interactiveElements.forEach((el) => {
-        el.addEventListener('mouseenter', () => setIsHovering(true));
-        el.addEventListener('mouseleave', () => setIsHovering(false));
-      });
+      if (interactive) {
+        const custom = interactive.dataset.cursorLabel;
+        label.textContent = custom || '';
+        setState('hover');
+        if (interactive.dataset.cursor) root.dataset.state = interactive.dataset.cursor;
+        return;
+      }
+
+      const lensZone = el.closest('[data-cursor="lens"]');
+      if (lensZone) {
+        setState('lens');
+        return;
+      }
+
+      setState('default');
     };
 
-    // Hide cursor when leaving window
-    const onMouseLeave = () => setIsHidden(true);
-    const onMouseEnter = () => setIsHidden(false);
+    const onMove = (event: PointerEvent) => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
 
-    window.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseleave', onMouseLeave);
-    document.addEventListener('mouseenter', onMouseEnter);
-    
-    // Add listeners after a short delay to ensure DOM is ready
-    setTimeout(addHoverListeners, 1000);
+      if (!visible) {
+        visible = true;
+        root.style.opacity = '1';
+        root.dataset.state = 'default';
+        ringPos.x = dotPos.x = haloPos.x = pointer.x;
+        ringPos.y = dotPos.y = haloPos.y = pointer.y;
+      }
+    };
 
-    // Re-add listeners when DOM changes (for dynamic content)
-    const observer = new MutationObserver(addHoverListeners);
-    observer.observe(document.body, { childList: true, subtree: true });
+    const onOver = (event: PointerEvent) => {
+      resolveTarget(event.target as HTMLElement | null);
+    };
+
+    const onLeave = () => {
+      visible = false;
+      root.style.opacity = '0';
+      root.dataset.state = 'hidden';
+    };
+
+    const onEnter = () => {
+      visible = true;
+      root.style.opacity = '1';
+      resolveTarget(document.elementFromPoint(pointer.x, pointer.y) as HTMLElement | null);
+    };
+
+    const onDown = () => {
+      targetScale = 0.82;
+    };
+
+    const onUp = () => {
+      resolveTarget(document.elementFromPoint(pointer.x, pointer.y) as HTMLElement | null);
+      targetScale = 1;
+    };
+
+    const tick = () => {
+      const ringLerp = reduceMotion ? 1 : 0.19;
+      const dotLerp = reduceMotion ? 1 : 0.55;
+      const haloLerp = reduceMotion ? 1 : 0.075;
+
+      ringPos.x += (pointer.x - ringPos.x) * ringLerp;
+      ringPos.y += (pointer.y - ringPos.y) * ringLerp;
+      dotPos.x += (pointer.x - dotPos.x) * dotLerp;
+      dotPos.y += (pointer.y - dotPos.y) * dotLerp;
+      haloPos.x += (pointer.x - haloPos.x) * haloLerp;
+      haloPos.y += (pointer.y - haloPos.y) * haloLerp;
+
+      ringScale += (targetScale - ringScale) * 0.18;
+
+      ring.style.transform = `translate3d(${ringPos.x}px, ${ringPos.y}px, 0) scale(${ringScale.toFixed(3)})`;
+      dot.style.transform = `translate3d(${dotPos.x}px, ${dotPos.y}px, 0)`;
+      halo.style.transform = `translate3d(${haloPos.x}px, ${haloPos.y}px, 0)`;
+      label.style.transform = `translate3d(${ringPos.x}px, ${ringPos.y}px, 0) translate(-50%, -50%)`;
+
+      frame = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerover', onOver, { passive: true });
+    document.addEventListener('pointerdown', onDown, { passive: true });
+    document.addEventListener('pointerup', onUp, { passive: true });
+    document.addEventListener('mouseleave', onLeave);
+    document.addEventListener('mouseenter', onEnter);
+    frame = requestAnimationFrame(tick);
 
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseleave', onMouseLeave);
-      document.removeEventListener('mouseenter', onMouseEnter);
-      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerover', onOver);
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('mouseleave', onLeave);
+      document.removeEventListener('mouseenter', onEnter);
     };
   }, []);
 
-  // Animate hover state
-  useEffect(() => {
-    const cursor = cursorRef.current;
-    if (!cursor) return;
-
-    gsap.to(cursor, {
-      scale: isHovering ? 2.5 : 1,
-      opacity: isHovering ? 1 : 0.5,
-      backgroundColor: isHovering ? 'rgba(230, 57, 70, 0.1)' : 'transparent',
-      duration: 0.3,
-      ease: 'expo.out',
-    });
-
-    const cursorDot = cursorDotRef.current;
-    if (cursorDot) {
-      gsap.to(cursorDot, {
-        scale: isHovering ? 0 : 1,
-        opacity: isHovering ? 0 : 1,
-        duration: 0.3,
-        ease: 'expo.out',
-      });
-    }
-
-    const cursorGlow = cursorGlowRef.current;
-    if (cursorGlow) {
-      gsap.to(cursorGlow, {
-        scale: isHovering ? 1.5 : 1,
-        opacity: isHovering ? 0.3 : 0.15,
-        duration: 0.5,
-        ease: 'power2.out',
-      });
-    }
-  }, [isHovering]);
-
-  const hidden = isHidden || isInHero;
-
   return (
-    <>
-      {/* Background radial glow */}
-      <div
-        ref={cursorGlowRef}
-        className="fixed top-0 left-0 w-[300px] h-[300px] rounded-full bg-accent-primary blur-[80px] pointer-events-none z-[9997]"
-        style={{
-          opacity: hidden ? 0 : 0.15,
-          transition: 'opacity 0.3s ease',
-        }}
-      />
-      {/* Outer cursor ring */}
-      <div
-        ref={cursorRef}
-        className="fixed top-0 left-0 w-10 h-10 rounded-full border-2 border-accent-primary pointer-events-none z-[9999] mix-blend-difference"
-        style={{
-          opacity: hidden ? 0 : 0.5,
-          transition: 'opacity 0.3s ease',
-        }}
-      />
-      {/* Inner cursor dot */}
-      <div
-        ref={cursorDotRef}
-        className="fixed top-0 left-0 w-2 h-2 rounded-full bg-white pointer-events-none z-[9999] mix-blend-difference"
-        style={{
-          opacity: hidden ? 0 : 1,
-          transition: 'opacity 0.3s ease',
-        }}
-      />
-    </>
+    <div ref={rootRef} className="magnetic-cursor-root" data-state="default" aria-hidden="true">
+      <div ref={haloRef} className="magnetic-cursor-halo" />
+      <div ref={ringRef} className="magnetic-cursor-ring" />
+      <div ref={dotRef} className="magnetic-cursor-dot" />
+      <span ref={labelRef} className="magnetic-cursor-label" />
+    </div>
   );
 }

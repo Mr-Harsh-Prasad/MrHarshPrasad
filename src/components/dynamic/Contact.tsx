@@ -133,7 +133,7 @@ export default function Contact() {
     <section id="contact" className="section relative">
       <div className="bg-contact-theme" />
       
-      <div className="container relative z-10">
+      <div className="container relative z-10" data-reveal="depth">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}

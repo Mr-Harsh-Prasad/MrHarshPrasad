@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Calendar, Award, MapPin, BookOpen } from 'lucide-react';
 import TiltCard3D from '@/components/ui/TiltCard3D';
+import { fallbackEducations } from '@/lib/fallback-content';
 
 interface Education {
   id: string;
@@ -46,11 +47,14 @@ export default function Education() {
       try {
         const res = await fetch('/api/public/educations', { cache: 'no-store' });
         const data = await res.json();
-        if (data.success && data.data) {
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
           setEducations(data.data);
+        } else {
+          setEducations(fallbackEducations);
         }
       } catch (error) {
         console.error('Failed to fetch educations:', error);
+        setEducations(fallbackEducations);
       } finally {
         setIsLoading(false);
       }
@@ -92,7 +96,7 @@ export default function Education() {
     <section id="education" className="section relative">
       <div className="bg-code-theme" />
       
-      <div className="container relative z-10">
+      <div className="container relative z-10" data-reveal="depth">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}

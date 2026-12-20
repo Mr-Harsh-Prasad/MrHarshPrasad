@@ -95,7 +95,7 @@ export default function Footer() {
 
   return (
     <footer className="section relative border-t border-white/10 pt-16 pb-12">
-      <div className="container relative z-10">
+      <div className="container relative z-10" data-reveal="up">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 mb-12 lg:mb-16">
           {/* Brand */}
           <div className="lg:col-span-1">

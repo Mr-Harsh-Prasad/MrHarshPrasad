@@ -1,11 +1,7 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Mono } from 'next/font/google';
 import './globals.css';
-import CustomCursor from '@/components/ui/CustomCursor';
-import SmoothScroll from '@/components/ui/SmoothScroll';
-import EditorialNavbar from '@/components/ui/EditorialNavbar';
-import SakuraPetals from '@/components/ui/SakuraPetals';
-import { ThemeProvider } from '@/components/ThemeProvider';
+import ExperienceShell from '@/components/ui/ExperienceShell';
 
 // Body font
 const inter = Inter({
@@ -57,6 +53,13 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: '#030303',
+  colorScheme: 'dark',
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -65,25 +68,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${spaceMono.variable}`}>
       <body className="antialiased">
-        {/* Custom cursor (hidden on touch devices) */}
-        <CustomCursor />
-
-        {/* Smooth scroll wrapper with ThemeProvider */}
-        <SmoothScroll>
-          <ThemeProvider>
-            {/* Navigation */}
-            <EditorialNavbar />
-
-            {/* Noise texture overlay for premium feel */}
-            <div className="noise-overlay" />
-
-            {/* Subtle full-page cherry blossom petals */}
-            <SakuraPetals />
-
-            {/* Main content */}
-            {children}
-          </ThemeProvider>
-        </SmoothScroll>
+        <ExperienceShell>{children}</ExperienceShell>
       </body>
     </html>
   );
