@@ -1,11 +1,5 @@
-# Mr Harsh Prasad Portfolio - robots.txt
-# Allow all search engines to crawl the site
-
+# Harsh Prasad — Portfolio
 User-agent: *
 Allow: /
 
-# Sitemap location
 Sitemap: https://mrharshprasad-portfolio.vercel.app/sitemap.xml
-
-# Disallow admin or private paths (if any)
-# None currently

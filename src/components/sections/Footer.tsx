@@ -1,158 +1,137 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { useEffect, useState } from "react";
+import SectionEdge from "@/components/ui/SectionEdge";
+import Hanko from "@/components/ui/Hanko";
+import { ArrowUpRight } from "@/components/ui/Icons";
+import { navLinks, profile, socials } from "@/data/content";
+import { scrollToId, scrollToTop } from "@/lib/scroll";
 
-/**
- * Footer — clean, branded, minimal, with interactive signature glow.
- */
 export default function Footer() {
-    const footerRef = useRef<HTMLElement>(null);
-    const lineRef = useRef<HTMLDivElement>(null);
-    const containerRef = useRef<HTMLDivElement>(null);
+  const [time, setTime] = useState("");
 
-    // Spotlight interaction
-    const [isHovered, setIsHovered] = useState(false);
-    const mouseX = useMotionValue(0);
-    const mouseY = useMotionValue(0);
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+    const update = () => setTime(fmt.format(new Date()));
+    update();
+    const id = window.setInterval(update, 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
-    const smoothX = useSpring(mouseX, { stiffness: 150, damping: 20 });
-    const smoothY = useSpring(mouseY, { stiffness: 150, damping: 20 });
-
-    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (!containerRef.current) return;
-        const rect = containerRef.current.getBoundingClientRect();
-        mouseX.set(e.clientX - rect.left);
-        mouseY.set(e.clientY - rect.top);
-    };
-
-    useEffect(() => {
-        const items = footerRef.current?.querySelectorAll<HTMLElement>('[data-animate]');
-        items?.forEach((el, i) => {
-            el.style.opacity = '0';
-            el.style.transform = 'translateY(20px)';
-            el.style.transition = `opacity 0.8s cubic-bezier(0.16,1,0.3,1) ${i * 100}ms, transform 0.8s cubic-bezier(0.16,1,0.3,1) ${i * 100}ms`;
-            requestAnimationFrame(() => {
-                setTimeout(() => {
-                    el.style.opacity = '1';
-                    el.style.transform = 'translateY(0)';
-                }, 100);
-            });
-        });
-        
-        // animated border line
-        if (lineRef.current) {
-            lineRef.current.style.transformOrigin = 'left';
-            lineRef.current.style.transform = 'scaleX(0)';
-            lineRef.current.style.transition = 'transform 1.5s cubic-bezier(0.16,1,0.3,1)';
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        lineRef.current!.style.transform = 'scaleX(1)';
-                    }
-                });
-            }, { threshold: 0.1 });
-            observer.observe(footerRef.current!);
-            return () => observer.disconnect();
-        }
-    }, []);
-
-    const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    return (
-        <footer 
-            ref={footerRef} 
-            className="relative pt-16 pb-8 overflow-hidden"
-        >
-            {/* Interactive Spotlight Container */}
-            <div 
-                ref={containerRef}
-                className="absolute inset-0 z-0"
-                onMouseMove={handleMouseMove}
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
-            >
-                {/* Spotlight that follows cursor */}
-                <motion.div
-                    className="absolute pointer-events-none mix-blend-screen"
-                    style={{
-                        left: smoothX,
-                        top: smoothY,
-                        x: '-50%',
-                        y: '-50%',
-                        width: '400px',
-                        height: '400px',
-                        background: 'radial-gradient(circle closest-side, rgba(204,255,0,0.15), transparent)',
-                        opacity: isHovered ? 1 : 0,
-                    }}
-                    transition={{ duration: 0.3 }}
-                />
-            </div>
-
-            {/* glow top line */}
-            <div
-                ref={lineRef}
-                className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-lime-400 to-transparent origin-left z-10"
-            />
-
-            <div className="container relative z-10 pointer-events-none">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10">
-
-                    {/* Brand */}
-                    <div className="pointer-events-auto group">
-                        <button
-                            onClick={scrollToTop}
-                            className="text-4xl font-black gradient-text tracking-tight relative overflow-hidden"
-                            aria-label="Back to top"
-                        >
-                            <span className="relative z-10 transition-transform duration-300 group-hover:scale-105 inline-block">MHP.</span>
-                            {/* Signature shine on hover */}
-                            <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-lime-400/30 to-transparent group-hover:animate-shimmer" />
-                        </button>
-                        <p data-animate className="text-text-muted text-xs mono mt-2 tracking-widest transition-colors duration-300 group-hover:text-lime-400">
-                            {`// HARSH PRASAD — PORTFOLIO`}
-                        </p>
-                    </div>
-
-                    {/* Links */}
-                    <nav className="flex flex-wrap gap-6 text-sm text-text-muted pointer-events-auto">
-                        {['education', 'skills', 'projects', 'achievements', 'experience', 'contact'].map((id) => (
-                            <a
-                                key={id}
-                                href={`#${id}`}
-                                className="hover:text-text-primary transition-all uppercase tracking-widest text-xs mono hover:text-lime-400"
-                            >
-                                {id}
-                            </a>
-                        ))}
-                    </nav>
-
-                    {/* Back to top arrow */}
-                    <button
-                        onClick={scrollToTop}
-                        className="w-10 h-10 rounded-full border border-border flex items-center justify-center text-text-muted hover:border-lime-400 hover:text-lime-400 transition-all duration-300 pointer-events-auto hover:-translate-y-1 hover:shadow-[0_0_15px_rgba(204,255,0,0.3)]"
-                        aria-label="Scroll to top"
-                    >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-                        </svg>
-                    </button>
-                </div>
-
-                {/* Copyright */}
-                <div className="mt-10 pt-6 border-t border-border/40 flex flex-col sm:flex-row justify-between items-center gap-3">
-                    <p data-animate className="text-text-muted text-xs mono">
-                        © {new Date().getFullYear()} Mr Harsh Prasad. All rights reserved.
-                    </p>
-                    <p data-animate className="text-text-muted/50 text-xs mono">
-                        Built with 🩷 AB
-                    </p>
-                </div>
-            </div>
-
-            {/* Static bg orbs */}
-            <div className="absolute bottom-0 left-1/4 w-64 h-64 bg-lime-500 opacity-[0.03] rounded-full blur-[100px] pointer-events-none" />
-            <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-cyan-500 opacity-[0.02] rounded-full blur-[100px] pointer-events-none" />
-        </footer>
+  const onMegaClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    window.dispatchEvent(
+      new CustomEvent("hp:petals:burst", {
+        detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, count: 20 },
+      })
     );
+    scrollToTop();
+  };
+
+  return (
+    <footer className="footer" data-nav-theme="dark">
+      <SectionEdge color="var(--paper)" />
+
+      <div className="container-x relative z-10">
+        <div className="footer-top">
+          <div>
+            <div className="footer-brand">
+              Let&apos;s build something <em>worth remembering.</em>
+            </div>
+            <div className="mt-7 flex items-center gap-3">
+              <Hanko className="w-10 h-10 shrink-0" />
+              <span className="eyebrow text-paper/50 leading-relaxed">
+                Harsh Prasad
+                <br />
+                Ghaziabad, India
+              </span>
+            </div>
+          </div>
+
+          <div className="footer-col">
+            <h4>Explore</h4>
+            <ul>
+              {navLinks.map((link) => (
+                <li key={link.id}>
+                  <button type="button" onClick={() => scrollToId(link.id)}>
+                    <span className="opacity-40 text-[10px] font-mono">
+                      {link.index}
+                    </span>
+                    {link.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Elsewhere</h4>
+            <ul>
+              {socials.map((s) => (
+                <li key={s.label}>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer">
+                    {s.label}
+                    <ArrowUpRight size={11} />
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a href={`mailto:${profile.email}`}>Email</a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Local time</h4>
+            <div className="footer-clock">{time || "--:--"}</div>
+            <div className="footer-clock-sub">
+              Asia/Kolkata · IST
+              <br />
+              {profile.coords}
+              <br />
+              Open to opportunities
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="footer-mega"
+        onClick={onMegaClick}
+        aria-label="Harsh — back to top"
+        data-cursor="label"
+        data-cursor-label="Top"
+      >
+        HARSH
+        <span className="mega-flow" aria-hidden="true">
+          HARSH
+        </span>
+      </button>
+
+      <div className="container-x relative z-10">
+        <div className="footer-bottom">
+          <span>© 2026 Harsh Prasad — All rights reserved</span>
+          <span className="hidden sm:inline">Ink, petals &amp; a little code</span>
+          <button type="button" onClick={scrollToTop}>
+            Back to top
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M8 13.5V2.5M8 2.5L3.5 7M8 2.5L12.5 7"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+  );
 }

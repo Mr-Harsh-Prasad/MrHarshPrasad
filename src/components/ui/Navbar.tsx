@@ -1,218 +1,189 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { navLinks, profile, socials } from "@/data/content";
+import { getLenis, prefersReducedMotion, scrollToId, scrollToTop } from "@/lib/scroll";
 
-/**
- * Navigation links configuration
- */
-const navLinks = [
-    { name: 'Education', href: '#education' },
-    { name: 'Skills', href: '#skills' },
-    { name: 'Projects', href: '#projects' },
-    { name: 'Achievements', href: '#achievements' },
-    { name: 'Experience', href: '#experience' },
-    { name: 'Certifications', href: '#certifications' },
-    { name: 'Resume', href: '#resume' },
-    { name: 'Contact', href: '#contact' },
-];
-
-/**
- * Navbar - Sticky glassmorphic navigation with mobile menu
- */
 export default function Navbar() {
-    const [isScrolled, setIsScrolled] = useState(false);
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [activeSection, setActiveSection] = useState('');
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const rafRef = useRef(0);
 
-    // Handle scroll effects
-    useEffect(() => {
-        const handleScroll = () => {
-            setIsScrolled(window.scrollY > 50);
-
-            // Determine active section
-            const sections = navLinks.map(link => link.href.slice(1));
-            const scrollPosition = window.scrollY + 100;
-
-            for (let i = sections.length - 1; i >= 0; i--) {
-                const section = document.getElementById(sections[i]);
-                if (section && section.offsetTop <= scrollPosition) {
-                    setActiveSection(sections[i]);
-                    break;
-                }
-            }
-        };
-
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
-
-    // Handle smooth scroll navigation
-    const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-        e.preventDefault();
-        const targetId = href.slice(1);
-        const element = document.getElementById(targetId);
-
-        if (element) {
-            element.scrollIntoView({ behavior: 'smooth' });
-            setIsMobileMenuOpen(false);
-        }
-    };
-
-    // Close mobile menu on escape key
-    useEffect(() => {
-        const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setIsMobileMenuOpen(false);
-        };
-        window.addEventListener('keydown', handleEscape);
-        return () => window.removeEventListener('keydown', handleEscape);
-    }, []);
-
-    return (
-        <>
-            {/* Skip to content link for accessibility */}
-            <a
-                href="#about"
-                className="skip-to-content"
-                onClick={(e) => handleNavClick(e, '#about')}
-            >
-                Skip to main content
-            </a>
-
-            <motion.header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled
-                    ? 'py-3 bg-bg-primary/80 backdrop-blur-xl border-b border-border'
-                    : 'py-5 bg-transparent'
-                    }`}
-                initial={{ y: -100 }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
-            >
-                <nav className="container flex items-center justify-between" aria-label="Main navigation">
-                    {/* Desktop Navigation */}
-                    <ul className="hidden md:flex items-center gap-1" role="menubar">
-                        {navLinks.map((link) => (
-                            <li key={link.name} role="none">
-                                <a
-                                    href={link.href}
-                                    onClick={(e) => handleNavClick(e, link.href)}
-                                    role="menuitem"
-                                    className={`relative px-4 py-2 text-sm font-medium transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${activeSection === link.href.slice(1)
-                                        ? 'text-text-primary'
-                                        : 'text-text-muted hover:text-text-secondary'
-                                        }`}
-                                >
-                                    {link.name}
-                                    {activeSection === link.href.slice(1) && (
-                                        <motion.div
-                                            className="absolute inset-0 bg-bg-tertiary rounded-lg -z-10"
-                                            layoutId="activeSection"
-                                            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                                        />
-                                    )}
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-
-                    {/* Mobile Menu Button */}
-                    <button
-                        className="md:hidden relative w-10 h-10 flex items-center justify-center text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary rounded-lg"
-                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                        aria-expanded={isMobileMenuOpen}
-                        aria-controls="mobile-menu"
-                        aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-                    >
-                        <div className="relative w-6 h-5">
-                            <motion.span
-                                className="absolute left-0 w-6 h-0.5 bg-current rounded-full"
-                                animate={{
-                                    top: isMobileMenuOpen ? '50%' : '0%',
-                                    rotate: isMobileMenuOpen ? 45 : 0,
-                                    translateY: isMobileMenuOpen ? '-50%' : 0,
-                                }}
-                                transition={{ duration: 0.2 }}
-                            />
-                            <motion.span
-                                className="absolute left-0 top-1/2 -translate-y-1/2 w-6 h-0.5 bg-current rounded-full"
-                                animate={{ opacity: isMobileMenuOpen ? 0 : 1 }}
-                                transition={{ duration: 0.2 }}
-                            />
-                            <motion.span
-                                className="absolute left-0 w-6 h-0.5 bg-current rounded-full"
-                                animate={{
-                                    bottom: isMobileMenuOpen ? '50%' : '0%',
-                                    rotate: isMobileMenuOpen ? -45 : 0,
-                                    translateY: isMobileMenuOpen ? '50%' : 0,
-                                }}
-                                transition={{ duration: 0.2 }}
-                            />
-                        </div>
-                    </button>
-                </nav>
-            </motion.header>
-
-            {/* Mobile Menu Overlay */}
-            <AnimatePresence>
-                {isMobileMenuOpen && (
-                    <>
-                        {/* Backdrop */}
-                        <motion.div
-                            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => setIsMobileMenuOpen(false)}
-                            aria-hidden="true"
-                        />
-
-                        {/* Mobile Menu */}
-                        <motion.nav
-                            id="mobile-menu"
-                            className="fixed top-0 right-0 bottom-0 w-72 bg-bg-secondary/95 backdrop-blur-xl z-50 md:hidden border-l border-border"
-                            initial={{ x: '100%' }}
-                            animate={{ x: 0 }}
-                            exit={{ x: '100%' }}
-                            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                            aria-label="Mobile navigation"
-                        >
-                            <div className="flex flex-col h-full pt-20 px-6">
-                                <ul className="space-y-2" role="menu">
-                                    {navLinks.map((link, index) => (
-                                        <motion.li
-                                            key={link.name}
-                                            role="none"
-                                            initial={{ opacity: 0, x: 20 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            transition={{ delay: index * 0.05 }}
-                                        >
-                                            <a
-                                                href={link.href}
-                                                onClick={(e) => handleNavClick(e, link.href)}
-                                                role="menuitem"
-                                                className={`block py-3 px-4 text-lg font-medium rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${activeSection === link.href.slice(1)
-                                                    ? 'text-text-primary bg-bg-tertiary'
-                                                    : 'text-text-muted hover:text-text-secondary hover:bg-bg-tertiary/50'
-                                                    }`}
-                                            >
-                                                {link.name}
-                                            </a>
-                                        </motion.li>
-                                    ))}
-                                </ul>
-
-                                {/* Decorative gradient */}
-                                <div className="mt-auto mb-8">
-                                    <div className="h-px bg-gradient-to-r from-transparent via-accent-primary/50 to-transparent mb-4" />
-                                    <p className="text-center text-text-muted text-sm">
-                                        Mr Harsh Prasad
-                                    </p>
-                                </div>
-                            </div>
-                        </motion.nav>
-                    </>
-                )}
-            </AnimatePresence>
-        </>
+  // Track which themed section sits under the navbar
+  useEffect(() => {
+    const sections = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-nav-theme]")
     );
+    const update = () => {
+      const probe = 72;
+      let current: "dark" | "light" = "dark";
+      for (const s of sections) {
+        const r = s.getBoundingClientRect();
+        if (r.top <= probe && r.bottom > probe) {
+          current = (s.dataset.navTheme as "dark" | "light") || "dark";
+          break;
+        }
+      }
+      setTheme(current);
+      setScrolled(window.scrollY > 32);
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  // Lock scroll + close on Escape while mobile menu is open
+  useEffect(() => {
+    if (!open) return;
+    const lenis = getLenis();
+    if (lenis) lenis.stop();
+    else document.body.style.overflow = "hidden";
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 860) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+      const l = getLenis();
+      if (l) l.start();
+      else document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  const closeAndGo = useCallback((id: string) => {
+    setOpen(false);
+    const lenis = getLenis();
+    if (lenis) lenis.start();
+    window.setTimeout(() => scrollToId(id), 60);
+  }, []);
+
+  const goTop = useCallback(() => {
+    setOpen(false);
+    const lenis = getLenis();
+    if (lenis) lenis.start();
+    window.setTimeout(() => scrollToTop(), 60);
+  }, []);
+
+  return (
+    <>
+      <header
+        className={`nav ${scrolled ? "is-scrolled" : ""}`}
+        data-theme={open ? "dark" : theme}
+      >
+        <div className="container-x nav-inner">
+          <button
+            type="button"
+            className="nav-brand"
+            onClick={goTop}
+            aria-label="Harsh Prasad — back to top"
+          >
+            <span className="nav-brand-mark" aria-hidden="true">
+              H
+            </span>
+            <span className="nav-brand-name">
+              Harsh Prasad
+              <small>Portfolio — Ink &amp; Bloom</small>
+            </span>
+          </button>
+
+          <nav className="nav-links" aria-label="Primary">
+            {navLinks.map((link) => (
+              <button
+                key={link.id}
+                type="button"
+                className="nav-link"
+                onClick={() => scrollToId(link.id)}
+              >
+                <sup>{link.index}</sup>
+                {link.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <a className="nav-cta" href="#contact" onClick={(e) => {
+              e.preventDefault();
+              scrollToId("contact");
+            }}>
+              Let&apos;s talk
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 12.5L12.5 3.5M12.5 3.5H5.5M12.5 3.5V10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
+            <button
+              type="button"
+              className="nav-burger"
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              onClick={() => setOpen((v) => !v)}
+            >
+              <span />
+              <span />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="mobile-menu"
+            className="mobile-menu"
+            initial={{ opacity: 0, clipPath: "inset(0 0 100% 0)" }}
+            animate={{ opacity: 1, clipPath: "inset(0 0 0% 0)" }}
+            exit={{ opacity: 0, clipPath: "inset(0 0 100% 0)" }}
+            transition={{ duration: prefersReducedMotion() ? 0 : 0.6, ease: [0.76, 0, 0.24, 1] }}
+          >
+            <div>
+              <p className="eyebrow text-sakura mb-5">Index</p>
+              <div className="mobile-menu-links">
+                {navLinks.map((link, i) => (
+                  <motion.button
+                    key={link.id}
+                    type="button"
+                    className="mobile-menu-link"
+                    onClick={() => closeAndGo(link.id)}
+                    initial={{ opacity: 0, y: 34 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.12 + i * 0.055, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <span>
+                      {link.label}
+                    </span>
+                    <em>{link.index}</em>
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+            <div className="mobile-menu-foot">
+              {socials.map((s) => (
+                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer">
+                  {s.label} ↗
+                </a>
+              ))}
+              <a href={`mailto:${profile.email}`}>{profile.email}</a>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
 }

@@ -1,52 +1,80 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, ReactNode } from 'react';
-import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
-
-interface SmoothScrollProps {
-    children: ReactNode;
-}
+import { useEffect } from "react";
+import Lenis from "lenis";
+import { setLenis, prefersReducedMotion } from "@/lib/scroll";
+import { INTRO_EVENT, INTRO_KEY } from "@/hooks/useIntroGate";
 
 /**
- * SmoothScroll - Lenis smooth scroll properly connected to GSAP ScrollTrigger.
- * Without this connection, GSAP scrub animations don't reverse correctly on scroll-up.
+ * Lenis smooth scrolling + anchor delegation.
+ * Stops while the intro is playing and hands control back when it finishes.
  */
-export default function SmoothScroll({ children }: SmoothScrollProps) {
-    const lenisRef = useRef<Lenis | null>(null);
+export default function SmoothScroll({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const reduced = prefersReducedMotion();
 
-    useEffect(() => {
-        const lenis = new Lenis({
-            lerp: 0.08,
-            orientation: 'vertical',
-            gestureOrientation: 'vertical',
-            smoothWheel: true,
-            touchMultiplier: 2,
-        });
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(INTRO_KEY) === "1";
+    } catch {
+      seen = false;
+    }
+    const introPending =
+      !seen && !reduced && document.documentElement.dataset.introDone !== "1";
 
-        lenisRef.current = lenis;
+    if (introPending) window.scrollTo(0, 0);
+    if (reduced) return;
 
-        // ── KEY FIX: tell ScrollTrigger to update whenever Lenis scrolls ──
-        lenis.on('scroll', ScrollTrigger.update);
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.95,
+      touchMultiplier: 1.5,
+      syncTouch: false,
+    });
+    setLenis(lenis);
 
-        // ── KEY FIX: drive Lenis from GSAP's ticker so they share the same frame ──
-        const tickerFn = (time: number) => lenis.raf(time * 1000);
-        gsap.ticker.add(tickerFn);
+    if (introPending) lenis.stop();
 
-        // Disable GSAP's own lag smoothing (Lenis handles this)
-        gsap.ticker.lagSmoothing(0);
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
 
-        // Expose for global access
-        (window as Window & { lenis?: Lenis }).lenis = lenis;
+    const onIntroDone = () => {
+      lenis.start();
+      lenis.resize();
+    };
+    window.addEventListener(INTRO_EVENT, onIntroDone);
 
-        return () => {
-            lenis.destroy();
-            gsap.ticker.remove(tickerFn);
-        };
-    }, []);
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const target = event.target as Element | null;
+      const anchor = target?.closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!href || href === "#") return;
+      const el = document.getElementById(href.slice(1));
+      if (!el) return;
+      event.preventDefault();
+      lenis.scrollTo(el, {
+        duration: 1.5,
+        easing: (t) => 1 - Math.pow(1 - t, 4),
+      });
+      history.replaceState(null, "", href);
+    };
+    document.addEventListener("click", onClick);
 
-    return <>{children}</>;
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener(INTRO_EVENT, onIntroDone);
+      document.removeEventListener("click", onClick);
+      lenis.destroy();
+      setLenis(null);
+    };
+  }, []);
+
+  return <>{children}</>;
 }
